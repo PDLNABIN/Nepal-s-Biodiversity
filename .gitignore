@@ -1,0 +1,34 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.whl
+
+# Virtual Environments
+.venv/
+venv/
+env/
+geoenv/
+ENV/
+
+# Django collected staticfiles
+staticfiles/
+geo/staticfiles/
+
+# Local databases
+*.sqlite3
+db.sqlite3
+
+# Agent workspace / design caches
+.agents/
+.licenses/
+design-system/
+docs/
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log

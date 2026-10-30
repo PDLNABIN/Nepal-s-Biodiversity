@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: nepal-biodiversity-chronicles
+    runtime: python
+    buildCommand: "pip install -r requirements.txt && python geo/manage.py collectstatic --no-input && python geo/manage.py migrate"
+    startCommand: "gunicorn --chdir geo geo.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true

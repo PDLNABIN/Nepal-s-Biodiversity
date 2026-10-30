@@ -2,182 +2,638 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nepal Biodiversity Chronicles - Scientific WebGIS & Transboundary Conservation Atlas</title>
 
+    <!-- Google Fonts: Inter, Fira Sans, Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nepal’s Biodiversity Chronicles</title>
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  <!-- Bootstrap CSS -->
-  <link
-    href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
-    rel="stylesheet"
-    crossorigin="anonymous"
-  />
-  <!-- Leaflet CSS -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
-  <link rel="stylesheet" href="{% static 'myapp/css/styles.css' %}" />
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-surface: #ffffff;
+            --border-subtle: #e2e8f0;
+            --border-hover: #cbd5e1;
+            --color-primary: #1e40af;
+            --color-forest: #059669;
+            --color-amber: #d97706;
+            --color-danger: #dc2626;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --font-sans: 'Inter', 'Fira Sans', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.10);
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-body);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Modern Scientific Navbar */
+        .navbar-workbench {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.2px;
+        }
+        .live-status-pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 6px;
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .navbar-workbench .nav-link {
+            font-weight: 500;
+            font-size: 0.88rem;
+            color: #94a3b8;
+            padding: 0.5rem 0.85rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        .navbar-workbench .nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .navbar-workbench .nav-link.active {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            font-weight: 600;
+        }
+
+        /* Hero Section */
+        .home-hero {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.90) 0%, rgba(30, 58, 138, 0.85) 100%), 
+                        url('https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1600&auto=format&fit=crop') center/cover no-repeat;
+            color: white;
+            padding: 85px 0 75px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Feature Card (Bento Style) */
+        .feature-bento-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-sm);
+            padding: 26px;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .feature-bento-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-hover);
+        }
+
+        .stat-ticker-card {
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            text-align: center;
+        }
+        .stat-ticker-val {
+            font-size: 1.6rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: #38bdf8;
+        }
+        .stat-ticker-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        /* Interactive Map Preview */
+        #homeMapWrapper {
+            position: relative;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-subtle);
+        }
+        #homeMap {
+            height: 520px;
+            width: 100%;
+            background: #e5e7eb;
+        }
+        .map-coord-bar {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 990;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(6px);
+            color: #f1f5f9;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            pointer-events: none;
+        }
+        .map-preset-pill-bar {
+            position: absolute;
+            top: 12px;
+            left: 55px;
+            z-index: 990;
+            display: flex;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            padding: 4px 6px;
+            border-radius: 30px;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+        .btn-preset {
+            border: none;
+            background: transparent;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #475569;
+            padding: 3px 10px;
+            border-radius: 20px;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .btn-preset:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+        .btn-preset.active {
+            background: var(--color-primary);
+            color: #ffffff;
+        }
+    </style>
 </head>
 <body>
 
-  <!-- Hero Section -->
-  <div class="hero">
-    <h1>Nepal’s Biodiversity Chronicles</h1>
-<p>Uncover the hidden gems of Nepal's natural world, from unique species to thriving ecosystems.</p>
-  </div>
-
-  <!-- Navigation Bar -->
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
-    <div class="container">
-      <a class="navbar-brand" href="#">Nepal's Biodiversity</a>
-      <button
-        class="navbar-toggler"
-        type="button"
-        data-toggle="collapse"
-        data-target="#navbarNav"
-        aria-controls="navbarNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarNav">
-        <ul class="navbar-nav ml-auto">
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              href="{% url 'about' %}"
-              target="_blank"
-              title="About"
-            >
-              About
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-workbench sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand text-light d-flex align-items-center" href="{% url 'index' %}">
+                <i class="fa-solid fa-mountain-sun text-success me-2 fs-5"></i>
+                <span>Nepal Biodiversity Chronicles</span>
+                <span class="badge bg-dark border border-secondary text-light ms-2 px-2 py-1" style="font-size:0.68rem; font-family:var(--font-mono);">
+                    <span class="live-status-pulse"></span>DNPWC &bull; GBIF ATLAS
+                </span>
             </a>
-          </li>
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              href="{% url 'documentation' %}"
-              target="_blank"
-              title="Technical Documentation"
-            >
-              Technical Documentation
-            </a>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Map Section -->
-  <div class="container mt-5">
-
-    <!-- Description Box -->
-    <div class="description-box">
-      <p class="text-muted">
-        Nepal is one of the richest countries in terms of biodiversity. From the towering Himalayas to the lush Terai region, it hosts a wide range of ecosystems, supporting over 28,000 species of plants and animals, including rare and endemic species. Nepal's diverse flora and fauna are crucial to the global ecological balance.
-      </p>
-      <p class="text-muted">
-        Nepal, a small landlocked country nestled in the Himalayas, is one of the richest nations in terms of biodiversity. Despite its relatively small size, Nepal boasts a remarkable variety of ecosystems, ranging from tropical jungles in the Terai plains to alpine meadows at the base of the towering peaks of the Himalayas. The country’s geographic diversity, from the lowlands of the Terai to the highest point on Earth, Mount Everest, creates an environment conducive to the flourishing of a wide range of plant and animal species.
-      </p>
-      <p class="text-muted">
-        <strong>Ecosystem Diversity:</strong> Nepal’s ecosystems are incredibly diverse due to its varied topography and climate. The country is divided into three main ecological regions:
-      </p>
-      <p class="text-muted">
-        <strong>Flora Diversity:</strong> Nepal is home to over 6,000 species of plants, including the Nepali rhododendron (Rhododendron arboreum), the national flower. The country also boasts critical medicinal plants like sal trees and various species of wildflowers and herbs in the alpine meadows.
-      </p>
-      <p class="text-muted">
-        <strong>Fauna Diversity:</strong> With more than 200 species of mammals, 900 species of birds, and 180 species of reptiles, Nepal hosts iconic animals such as the Bengal tiger, wild elephants, and snow leopards. It is also home to rare species like the red panda and the Himalayan black bear.
-      </p>
-      <p class="text-muted">
-        <strong>Conservation Efforts:</strong> Nepal has established numerous national parks, including Chitwan National Park, Bardiya National Park, and Sagarmatha National Park, to conserve its rich biodiversity. These areas are not only vital for wildlife protection but also contribute to eco-tourism.
-      </p>
-      <p class="text-muted">
-        <strong>Climate Change and Biodiversity:</strong> The Himalayas are particularly vulnerable to climate change, which is impacting species that depend on cold, remote habitats. Efforts are underway to address these challenges and protect Nepal's unique ecosystems.
-      </p>
-      <p class="text-muted">
-        In conclusion, Nepal’s biodiversity is a global treasure that must be conserved for future generations. By safeguarding its ecosystems, we ensure a sustainable and harmonious balance between nature and humanity.
-      </p>
-
-      <img
-        src="{% static 'myapp/images/main.png' %}" 
-        alt="Nepal's Biodiversity"
-        class="img-fluid rounded shadow-lg"
-        style="max-width: 100%; height:auto"
-      />
-    </div>
-
-  </div>
-
-  <!-- Info Section -->
-  <div class="info-section bg-light py-5">
-    <div class="container">
-      <h2 class="text-center mb-4">Why Map Nepal's Biodiversity?</h2>
-      <div class="row">
-        <div class="col-md-4 mb-4">
-          <div class="card info-card">
-            <div class="card-body text-center">
-              <h5 class="card-title">
-                <a href="{% url 'species' %}" target="_blank">Species Diversity</a>
-              </h5>
-              <p class="card-text">
-                Nepal hosts over 28,000 species, ranging from rare birds to endemic plants.
-              </p>
+            <button class="navbar-toggler border-secondary text-light" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'index' %}"><i class="fa-solid fa-house me-1"></i>Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'map_view' %}"><i class="fa-solid fa-map-location-dot me-1"></i>WebGIS Workbench</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'species' %}"><i class="fa-solid fa-paw me-1"></i>Species Profiles</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'conservation_effort' %}"><i class="fa-solid fa-shield-halved me-1"></i>Protected Areas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'documentation' %}"><i class="fa-solid fa-book-bookmark me-1"></i>Methodology</a></li>
+                </ul>
             </div>
-          </div>
         </div>
-        <div class="col-md-4 mb-4">
-          <div class="card info-card">
-            <div class="card-body text-center">
-              <h5 class="card-title">
-                <a href="{% url 'conservation_effort' %}" target="_blank">Conservation Efforts</a>
-              </h5>
-              <p class="card-text">
-                Support national parks and local initiatives by understanding species distribution.
-              </p>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="home-hero">
+        <div class="container text-center">
+            <span class="badge bg-success px-3 py-2 text-uppercase fw-semibold mb-3 shadow-sm" style="font-size:0.75rem; letter-spacing:0.8px;">
+                <i class="fa-solid fa-earth-asia me-1"></i>Scientific WebGIS & Landscape Ecology Platform
+            </span>
+            <h1 class="display-4 fw-bold mb-3">Nepal & Transboundary Biodiversity Chronicles</h1>
+            <p class="lead text-light mb-4" style="max-width: 860px; margin: 0 auto; opacity: 0.92; font-size:1.15rem;">
+                An interactive quantitative spatial analytics workbench evaluating Himalayan biodiversity across extreme altitudinal gradients, protected area networks, and open-border dispersal corridors connecting Nepal with 20 Indian frontier districts.
+            </p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-3 mb-5">
+                <a href="{% url 'map_view' %}" class="btn btn-primary btn-lg px-4 py-2 fw-bold shadow">
+                    <i class="fa-solid fa-map-location-dot me-2"></i>Launch WebGIS Workbench
+                </a>
+                <a href="{% url 'species' %}" class="btn btn-outline-light btn-lg px-4 py-2 fw-semibold">
+                    <i class="fa-solid fa-paw me-2"></i>Explore Species Profiles
+                </a>
+                <a href="{% url 'conservation_effort' %}" class="btn btn-outline-light btn-lg px-4 py-2 fw-semibold">
+                    <i class="fa-solid fa-shield-halved me-2"></i>Protected Areas
+                </a>
             </div>
-          </div>
-        </div>
-        <div class="col-md-4 mb-4">
-          <div class="card info-card">
-            <div class="card-body text-center">
-              <h5 class="card-title">
-                <a href="{% url 'map_view' %}" target="_blank">Geospatial Analysis</a>
-              </h5>
-              <p class="card-text">
-                Leverage geospatial functions to highlight the applications of spatial data for understanding Nepal's biodiversity.
-              </p>
+
+            <!-- Stats Ticker -->
+            <div class="row g-3 justify-content-center" style="max-width: 1000px; margin: 0 auto;">
+                <div class="col-6 col-md-3">
+                    <div class="stat-ticker-card">
+                        <div class="stat-ticker-val">2,171</div>
+                        <div class="stat-ticker-label">Curated Records</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-ticker-card">
+                        <div class="stat-ticker-val">11</div>
+                        <div class="stat-ticker-label">Indicator Taxa</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-ticker-card">
+                        <div class="stat-ticker-val">20</div>
+                        <div class="stat-ticker-label">Indian Border Dists</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-ticker-card">
+                        <div class="stat-ticker-val">23.4%</div>
+                        <div class="stat-ticker-label">Protected Coverage</div>
+                    </div>
+                </div>
             </div>
-          </div>
         </div>
-      </div>
+    </section>
+
+    <!-- Live Interactive WebGIS Atlas Preview Section -->
+    <section class="py-5 bg-white border-bottom shadow-sm">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+                <div>
+                    <span class="badge bg-success text-uppercase px-2 py-1 mb-2" style="font-size:0.7rem; letter-spacing:0.5px;">
+                        <i class="fa-solid fa-map-location-dot me-1"></i>Live Spatial Viewer
+                    </span>
+                    <h2 class="fw-bold text-dark mb-1">Interactive Biodiversity &amp; Landscape Atlas</h2>
+                    <p class="text-muted mb-0 small">
+                        Real-time spatial visualization of Nepal's gazetted Protected Areas, cross-border wildlife corridors, and 2,171 curated occurrence points.
+                    </p>
+                </div>
+                <div class="mt-3 mt-md-0">
+                    <a href="{% url 'map_view' %}" class="btn btn-primary fw-bold shadow-sm">
+                        <i class="fa-solid fa-up-right-from-square me-1"></i>Open Full WebGIS Workbench
+                    </a>
+                </div>
+            </div>
+
+            <div id="homeMapWrapper">
+                <div class="map-preset-pill-bar">
+                    <button class="btn btn-preset active" onclick="homeZoomPreset('nepal')" title="Whole Nepal Range"><i class="fa-solid fa-mountain me-1"></i>Nepal Core</button>
+                    <button class="btn btn-preset" onclick="homeZoomPreset('border')" title="Nepal + Connected Indian Districts"><i class="fa-solid fa-flag me-1"></i>Border Zone</button>
+                    <button class="btn btn-preset" onclick="homeZoomPreset('terai')" title="Terai Arc Landscape (TAL)"><i class="fa-solid fa-paw me-1"></i>Terai Arc</button>
+                    <button class="btn btn-preset" onclick="homeZoomPreset('himalaya')" title="High Himalayan Sanctuaries"><i class="fa-solid fa-snowflake me-1"></i>Himalaya</button>
+                </div>
+                <div id="homeMap"></div>
+                <div class="map-coord-bar">
+                    <span><i class="fa-solid fa-crosshairs me-1 text-primary"></i><span id="homeCoordDisplay">Lat: 28.2500°N | Lon: 84.5000°E | Zoom: 7</span></span>
+                </div>
+            </div>
+            
+            <div class="mt-2 text-muted small d-flex flex-wrap justify-content-between align-items-center">
+                <span><i class="fa-solid fa-circle-info me-1"></i>Showing 11 curated indicator species, 17 protected areas &amp; transboundary wildlife corridors across Nepal and India.</span>
+                <span class="badge bg-dark text-light border border-secondary"><span class="live-status-pulse"></span>Synchronized with DNPWC &amp; GBIF Data</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Modules Section -->
+    <div class="container py-5">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold text-dark mb-1">Scientific Analytical Capabilities</h2>
+            <p class="text-muted">Rigorous spatial informatics models built directly into the lightweight web platform.</p>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <!-- Module 1: WebGIS -->
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-bento-card">
+                    <div class="mb-3 text-primary fs-2"><i class="fa-solid fa-chart-line"></i></div>
+                    <h5 class="fw-bold text-dark mb-2">IUCN Red List Spatial Assessment</h5>
+                    <p class="text-secondary small flex-grow-1">
+                        Computes Extent of Occurrence (EOO) via Core 95% Minimum Convex Polygons and Area of Occupancy (AOO) using standardized 2km &times; 2km grid occupancy to evaluate IUCN Criterion B thresholds (CR, EN, VU).
+                    </p>
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-outline-primary fw-semibold mt-3">
+                        <i class="fa-solid fa-arrow-right me-1"></i>Open Range Analysis
+                    </a>
+                </div>
+            </div>
+
+            <!-- Module 2: Biodiversity -->
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-bento-card">
+                    <div class="mb-3 text-success fs-2"><i class="fa-solid fa-calculator"></i></div>
+                    <h5 class="fw-bold text-dark mb-2">Alpha Diversity & Hill Numbers</h5>
+                    <p class="text-secondary small flex-grow-1">
+                        Quantifies assemblage entropy ($H'$), Gini-Simpson equitability ($1-D$), Pielou's evenness ($J'$), true diversity Hill numbers ($^{0}D, ^{1}D, ^{2}D$), and 12-month temporal observation phenology.
+                    </p>
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-outline-success fw-semibold mt-3">
+                        <i class="fa-solid fa-arrow-right me-1"></i>Open Biodiversity Indices
+                    </a>
+                </div>
+            </div>
+
+            <!-- Module 3: Corridors -->
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-bento-card">
+                    <div class="mb-3 text-warning fs-2"><i class="fa-solid fa-route"></i></div>
+                    <h5 class="fw-bold text-dark mb-2">Landscape Corridor Router</h5>
+                    <p class="text-secondary small flex-grow-1">
+                        Simulates least-cost ecological dispersal corridors (Circuitscape-style) across the Nepal-India open border, identifying pinch-point bottlenecks, highway barriers, and critical mitigation underpasses.
+                    </p>
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-outline-warning text-dark fw-semibold mt-3">
+                        <i class="fa-solid fa-arrow-right me-1"></i>Open Corridor Router
+                    </a>
+                </div>
+            </div>
+
+            <!-- Module 4: Altitudinal Zonation -->
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-bento-card">
+                    <div class="mb-3 text-info fs-2"><i class="fa-solid fa-mountain"></i></div>
+                    <h5 class="fw-bold text-dark mb-2">Himalayan Altitudinal Zonation</h5>
+                    <p class="text-secondary small flex-grow-1">
+                        Classifies species occurrence points into 5 distinct bioclimatic life-zones: Lowland Tropical (&lt;1000m), Subtropical (1000–2000m), Temperate (2000–3000m), Subalpine (3000–4000m), and High Alpine (&gt;4000m).
+                    </p>
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-outline-info text-dark fw-semibold mt-3">
+                        <i class="fa-solid fa-arrow-right me-1"></i>View Altitudinal Metrics
+                    </a>
+                </div>
+            </div>
+
+            <!-- Module 5: Gap Analysis -->
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-bento-card">
+                    <div class="mb-3 text-danger fs-2"><i class="fa-solid fa-vector-square"></i></div>
+                    <h5 class="fw-bold text-dark mb-2">Conservation Gap Analysis</h5>
+                    <p class="text-secondary small flex-grow-1">
+                        Calculates spatial overlay intersections between species occurrences and Nepal's gazetted Protected Area Network, computing protection percentages and protection deficit indices (PDI).
+                    </p>
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-outline-danger fw-semibold mt-3">
+                        <i class="fa-solid fa-arrow-right me-1"></i>Run Gap Analysis
+                    </a>
+                </div>
+            </div>
+
+            <!-- Module 6: Species Catalog -->
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-bento-card">
+                    <div class="mb-3 text-primary fs-2"><i class="fa-solid fa-paw"></i></div>
+                    <h5 class="fw-bold text-dark mb-2">Curated Indicator Taxa Catalog</h5>
+                    <p class="text-secondary small flex-grow-1">
+                        Explore dedicated profiles for 11 flagship species: Royal Bengal Tiger, One-horned Rhino, Asian Elephant, Gharial, Snow Leopard, Red Panda, Musk Deer, Monal, Himalayan Griffon, Rhododendron, and Spiny Babbler.
+                    </p>
+                    <a href="{% url 'species' %}" class="btn btn-sm btn-outline-primary fw-semibold mt-3">
+                        <i class="fa-solid fa-arrow-right me-1"></i>Browse Species Profiles
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <!-- Footer -->
-  <footer>
-    &copy; 2025 Biodiversity Mapping Project | <a href="{% url 'about' %}" target="_blank">Contact Us</a>
-  </footer>
+    <!-- Footer -->
+    <footer class="bg-dark text-light py-4 border-top border-secondary">
+        <div class="container text-center">
+            <div class="mb-2">
+                <span class="fw-bold">Nepal Biodiversity Chronicles</span> &bull; 
+                <span class="text-secondary">DNPWC &bull; GBIF &bull; Open-Border Transboundary Informatics</span>
+            </div>
+            <div class="small text-secondary">
+                &copy; 2026 Himalayan BioGIS Project &bull; 
+                <a href="{% url 'map_view' %}" class="text-light text-decoration-none">WebGIS Workbench</a> &bull; 
+                <a href="{% url 'species' %}" class="text-light text-decoration-none">Species</a> &bull; 
+                <a href="{% url 'conservation_effort' %}" class="text-light text-decoration-none">Protected Areas</a> &bull; 
+                <a href="{% url 'documentation' %}" class="text-light text-decoration-none">Methodology</a> &bull; 
+                <a href="{% url 'about' %}" class="text-light text-decoration-none">About</a>
+            </div>
+        </div>
+    </footer>
 
-  <!-- Leaflet JS -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="scripts.js"></script>
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- Bootstrap JS and dependencies -->
-  <script
-    src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
-    crossorigin="anonymous"
-  ></script>
-  <script
-    src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.4.4/dist/umd/popper.min.js"
-    crossorigin="anonymous"
-  ></script>
-  <script
-    src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"
-    crossorigin="anonymous"
-  ></script>
+    <script>
+        // Initialize Homepage Preview Map centered on Nepal
+        const homeMap = L.map('homeMap', {
+            center: [28.25, 84.50],
+            zoom: 7,
+            minZoom: 6,
+            maxZoom: 16
+        });
+
+        // Basemaps
+        const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, USGS, FAO, NPS',
+            maxZoom: 18
+        }).addTo(homeMap);
+
+        const osmHot = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors, HOT',
+            maxZoom: 19
+        });
+
+        const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics',
+            maxZoom: 18
+        });
+
+        // Layer Groups
+        const paLayer = L.layerGroup().addTo(homeMap);
+        const corridorLayer = L.layerGroup().addTo(homeMap);
+        const occurrencesLayer = L.layerGroup().addTo(homeMap);
+
+        L.control.layers({
+            "Topographic Relief (Default)": esriTopo,
+            "OpenStreetMap (HOT)": osmHot,
+            "Satellite Imagery": esriSatellite
+        }, {
+            "Protected Areas (DNPWC)": paLayer,
+            "Transboundary Wildlife Corridors": corridorLayer,
+            "Species Occurrences (Clean Core)": occurrencesLayer
+        }, { position: 'topright' }).addTo(homeMap);
+
+        // Coordinate HUD Tracker
+        homeMap.on('mousemove', function(e) {
+            const coordEl = document.getElementById('homeCoordDisplay');
+            if (coordEl) {
+                coordEl.textContent = `Lat: ${e.latlng.lat.toFixed(4)}°N | Lon: ${e.latlng.lng.toFixed(4)}°E | Zoom: ${homeMap.getZoom()}`;
+            }
+        });
+        homeMap.on('zoomend', function() {
+            const center = homeMap.getCenter();
+            const coordEl = document.getElementById('homeCoordDisplay');
+            if (coordEl) {
+                coordEl.textContent = `Lat: ${center.lat.toFixed(4)}°N | Lon: ${center.lng.toFixed(4)}°E | Zoom: ${homeMap.getZoom()}`;
+            }
+        });
+
+        // Preset bounds function
+        window.homeZoomPreset = function(preset) {
+            document.querySelectorAll('#homeMapWrapper .btn-preset').forEach(b => b.classList.remove('active'));
+            if (window.event && window.event.currentTarget) window.event.currentTarget.classList.add('active');
+
+            if (preset === 'nepal') {
+                homeMap.fitBounds([[26.347, 80.058], [30.447, 88.201]], { padding: [25, 25] });
+            } else if (preset === 'border') {
+                homeMap.fitBounds([[26.0, 79.8], [30.6, 88.8]], { padding: [25, 25] });
+            } else if (preset === 'terai') {
+                homeMap.fitBounds([[27.0, 80.0], [28.8, 85.5]], { padding: [25, 25] });
+            } else if (preset === 'himalaya') {
+                homeMap.fitBounds([[27.8, 83.5], [30.2, 88.2]], { padding: [25, 25] });
+            }
+        };
+
+        // Load Protected Areas
+        fetch('/api/protected_areas/')
+            .then(res => res.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    style: {
+                        color: '#059669',
+                        weight: 2,
+                        fillColor: '#10b981',
+                        fillOpacity: 0.25
+                    },
+                    onEachFeature: function(feature, layer) {
+                        const p = feature.properties;
+                        layer.bindPopup(`
+                            <div style="min-width:180px;">
+                                <span class="badge bg-success mb-1">${p.iucn_category || 'Protected Area'}</span>
+                                <h6 class="fw-bold mb-1 text-dark">${p.name}</h6>
+                                <div class="small"><strong>Area:</strong> ${p.area_km2} km² · <strong>Est:</strong> ${p.est_year}</div>
+                                <div class="small text-muted"><strong>Elevation:</strong> ${p.elevation_range_m}</div>
+                            </div>
+                        `);
+                    }
+                }).addTo(paLayer);
+            })
+            .catch(err => console.error('Error loading home protected areas:', err));
+
+        // Load Transboundary Corridors
+        fetch('/api/transboundary_corridors/')
+            .then(res => res.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    style: function(f) {
+                        const isCorridor = f.properties.corridor_type;
+                        return {
+                            color: isCorridor ? '#f59e0b' : '#ea580c',
+                            weight: 2,
+                            dashArray: isCorridor ? '5, 5' : null,
+                            fillColor: isCorridor ? '#fbbf24' : '#f97316',
+                            fillOpacity: 0.25
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        const p = feature.properties;
+                        layer.bindPopup(`
+                            <div style="min-width:180px;">
+                                <span class="badge bg-warning text-dark mb-1"><i class="fa-solid fa-flag me-1"></i>Transboundary</span>
+                                <h6 class="fw-bold mb-1 text-dark">${p.name}</h6>
+                                <div class="small"><strong>Connects:</strong> ${p.connects || p.contiguous_to_nepal}</div>
+                            </div>
+                        `);
+                    }
+                }).addTo(corridorLayer);
+            })
+            .catch(err => console.error('Error loading home corridors:', err));
+
+        // Load Curated Species Occurrences
+        fetch('/api/species_occurrences/?species_key=all_curated&remove_outliers=true')
+            .then(res => res.json())
+            .then(data => {
+                const colorMap = {
+                    'Panthera tigris': '#dc2626',
+                    'Rhinoceros unicornis': '#475569',
+                    'Elephas maximus': '#2563eb',
+                    'Gavialis gangeticus': '#059669',
+                    'Panthera uncia': '#7c3aed',
+                    'Ailurus fulgens': '#ea580c',
+                    'Moschus chrysogaster': '#d97706',
+                    'Lophophorus impejanus': '#0891b2',
+                    'Gyps himalayensis': '#57534e',
+                    'Rhododendron arboreum': '#e11d48',
+                    'Turdoides nipalensis': '#65a30d'
+                };
+
+                (data.features || []).forEach(f => {
+                    const coords = f.geometry.coordinates;
+                    const p = f.properties;
+                    const color = colorMap[p.species] || '#1e40af';
+
+                    L.circleMarker([coords[1], coords[0]], {
+                        radius: 5,
+                        fillColor: color,
+                        color: '#ffffff',
+                        weight: 1.2,
+                        opacity: 0.9,
+                        fillOpacity: 0.8
+                    }).bindPopup(`
+                        <div style="min-width:180px;">
+                            <span class="badge bg-dark mb-1">${p.species}</span>
+                            <h6 class="fw-bold mb-1 text-primary"><em>${p.scientific_name || p.species}</em></h6>
+                            <div class="small"><strong>Elev:</strong> ${p.elevation !== undefined ? p.elevation + ' m' : 'N/A'}</div>
+                            <div class="small text-muted">Coords: ${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E</div>
+                        </div>
+                    `).addTo(occurrencesLayer);
+                });
+            })
+            .catch(err => console.error('Error loading home occurrences:', err));
+
+        // Add Homepage Map Symbology Legend Control
+        const homeMapLegend = L.control({ position: 'bottomright' });
+        homeMapLegend.onAdd = function () {
+            const div = L.DomUtil.create('div', 'p-2 bg-white bg-opacity-95 rounded-3 shadow-sm border small');
+            div.style.maxWidth = '220px';
+            div.style.lineHeight = '1.45';
+            div.innerHTML = `
+                <div class="fw-bold text-dark border-bottom pb-1 mb-1" style="font-size:0.74rem;">
+                    <i class="fa-solid fa-layer-group text-primary me-1"></i>Map Symbology
+                </div>
+                <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#dc2626;margin-right:6px;flex-shrink:0;"></span>
+                    Curated Species Sighting (2,171)
+                </div>
+                <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;">
+                    <span style="display:inline-block;width:14px;height:10px;border-radius:2px;background:rgba(5, 150, 105, 0.4);border:1.5px solid #059669;margin-right:6px;flex-shrink:0;"></span>
+                    Protected Area (DNPWC)
+                </div>
+                <div class="d-flex align-items-center" style="font-size:0.72rem;">
+                    <span style="display:inline-block;width:14px;height:10px;border-radius:2px;background:rgba(245, 158, 11, 0.3);border:1.5px dashed #ea580c;margin-right:6px;flex-shrink:0;"></span>
+                    Transboundary Corridor
+                </div>
+            `;
+            return div;
+        };
+        homeMapLegend.addTo(homeMap);
+    </script>
 </body>
 </html>

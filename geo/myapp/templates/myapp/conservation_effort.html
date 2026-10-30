@@ -2,152 +2,419 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conservation Efforts</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nepal Protected Area Network & Conservation Sanctuaries</title>
 
-  <!-- Bootstrap CSS -->
-  <link
-    href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
-    rel="stylesheet"
-    crossorigin="anonymous"
-  />
-  <!-- Leaflet CSS -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
-  <link rel="stylesheet" href="{% static 'myapp/css/conservation.css' %}" />
+    <!-- Google Fonts: Inter, Fira Sans, Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-surface: #ffffff;
+            --border-subtle: #e2e8f0;
+            --border-hover: #cbd5e1;
+            --color-primary: #1e40af;
+            --color-forest: #059669;
+            --color-amber: #d97706;
+            --color-danger: #dc2626;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --font-sans: 'Inter', 'Fira Sans', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.10);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-body);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Modern Scientific Navbar */
+        .navbar-workbench {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.2px;
+        }
+        .live-status-pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 6px;
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .navbar-workbench .nav-link {
+            font-weight: 500;
+            font-size: 0.88rem;
+            color: #94a3b8;
+            padding: 0.5rem 0.85rem;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+        }
+        .navbar-workbench .nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .navbar-workbench .nav-link.active {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            font-weight: 600;
+        }
+
+        /* Hero Banner */
+        .conservation-hero {
+            background: linear-gradient(rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.90)), 
+                        url('https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1600&auto=format&fit=crop') center/cover no-repeat;
+            color: white;
+            padding: 55px 0 45px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .dossier-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-badge-chip {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .filter-pill-btn {
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            color: var(--text-body);
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .filter-pill-btn:hover {
+            border-color: #3b82f6;
+            color: #1e40af;
+            background: #eff6ff;
+        }
+        .filter-pill-btn.active {
+            background: var(--color-forest);
+            color: white;
+            border-color: var(--color-forest);
+        }
+    </style>
 </head>
 <body>
-<header class="head">
-    <h1>Conservation Efforts for Nepal's Biodiversity</h1>
-    <p>Join hands to protect the rich flora and fauna of Nepal.</p>
-</header>
 
-<!-- Conservation Section -->
-<div class="container mt-5">
-    <h2 class="text-center">Protected Areas in Nepal</h2>
-    <p class="text-center text-muted">
-      Learn about ongoing efforts to preserve Nepal's unique biodiversity.
-    </p>
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-workbench sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand text-light d-flex align-items-center" href="{% url 'index' %}">
+                <i class="fa-solid fa-mountain-sun text-success me-2 fs-5"></i>
+                <span>Nepal Biodiversity Chronicles</span>
+                <span class="badge bg-dark border border-secondary text-light ms-2 px-2 py-1" style="font-size:0.68rem; font-family:var(--font-mono);">
+                    <span class="live-status-pulse"></span>DNPWC &bull; GBIF ATLAS
+                </span>
+            </a>
+            <button class="navbar-toggler border-secondary text-light" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fa-solid fa-house me-1"></i>Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'map_view' %}"><i class="fa-solid fa-map-location-dot me-1"></i>WebGIS Workbench</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'species' %}"><i class="fa-solid fa-paw me-1"></i>Species Profiles</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'conservation_effort' %}"><i class="fa-solid fa-shield-halved me-1"></i>Protected Areas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'documentation' %}"><i class="fa-solid fa-book-bookmark me-1"></i>Methodology</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
-    <!-- Leaflet Map Section -->
-    <div id="map" style="height: 600px; margin-bottom: 20px;"></div>
+    <!-- Hero Banner -->
+    <section class="conservation-hero text-center">
+        <div class="container">
+            <span class="badge bg-success px-3 py-2 text-uppercase fw-semibold mb-2" style="font-size:0.75rem; letter-spacing:0.8px;">
+                <i class="fa-solid fa-shield-halved me-1"></i>Department of National Parks & Wildlife Conservation (DNPWC)
+            </span>
+            <h1 class="display-5 fw-bold mb-2">Protected Area Network in Nepal</h1>
+            <p class="lead text-light mb-4" style="max-width: 820px; margin: 0 auto; opacity: 0.9;">
+                Over 23.39% of Nepal’s terrestrial land area is conserved under strict in-situ governance, safeguarding megafauna dispersal corridors from the Terai Arc into the Trans-Himalaya.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <span class="stat-badge-chip"><i class="fa-solid fa-tree me-1 text-success"></i>12 National Parks</span>
+                <span class="stat-badge-chip"><i class="fa-solid fa-mountain me-1 text-info"></i>6 Conservation Areas</span>
+                <span class="stat-badge-chip"><i class="fa-solid fa-water me-1 text-primary"></i>1 Wildlife Reserve</span>
+                <span class="stat-badge-chip"><i class="fa-solid fa-crosshairs me-1 text-warning"></i>1 Hunting Reserve</span>
+                <span class="stat-badge-chip"><i class="fa-solid fa-chart-pie me-1 text-danger"></i>34,420 km² Total Area</span>
+            </div>
+        </div>
+    </section>
 
-    <!-- Description Section -->
-    <div id="description" class="text-center p-3 border rounded" style="background-color: #f9f9f9;">
-      <h4>Select a location</h4>
-      <p>Click on a national park or conservation area marker to see details here.</p>
-    </div>
-</div>
+    <!-- Main Content Grid -->
+    <div class="container-fluid px-4 py-4">
+        <!-- Quick Selector Filter Pills -->
+        <div class="card p-2 mb-3 border-0 shadow-sm rounded-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="small fw-bold text-muted me-1"><i class="fa-solid fa-filter me-1"></i>Quick Jump:</span>
+                <button class="filter-pill-btn active" onclick="focusSanctuary('Chitwan National Park')">Chitwan NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Bardiya National Park')">Bardiya NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Sagarmatha National Park')">Sagarmatha NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Langtang National Park')">Langtang NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Shey Phoksundo National Park')">Shey-Phoksundo NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Rara National Park')">Rara NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Makalu Barun National Park')">Makalu-Barun NP</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Annapurna Conservation Area')">Annapurna CA</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Manaslu Conservation Area')">Manaslu CA</button>
+                <button class="filter-pill-btn" onclick="focusSanctuary('Kanchenjunga Conservation Area')">Kanchenjunga CA</button>
+            </div>
+        </div>
 
-<!-- Footer -->
-<footer>
-    <div class="text-center py-3">
-      &copy; 2025 Biodiversity Mapping Project | <a href="{% url 'about' %}" target="_blank">Contact Us</a>
-    </div>
-</footer>
+        <div class="row g-3">
+            <!-- Left: Interactive Map -->
+            <div class="col-lg-7">
+                <div class="position-relative">
+                    <div id="map"></div>
+                </div>
+                <div class="mt-2 text-muted small d-flex justify-content-between align-items-center">
+                    <span><i class="fa-solid fa-circle-info me-1"></i>Click any sanctuary pin on the map or use the quick jump buttons to inspect its ecological dossier.</span>
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-outline-primary fw-semibold">
+                        <i class="fa-solid fa-bolt me-1"></i>Open Full WebGIS
+                    </a>
+                </div>
+            </div>
 
-<!-- Leaflet JS -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script>
-    // Define custom icons for national parks and conservation areas
-    const nationalParkIcon = L.icon({
-        iconUrl: '{% static "myapp/images/nationalpark.png" %}', // Path to the national park marker
-        iconSize: [30, 30],
-        iconAnchor: [15, 30],
-        popupAnchor: [0, -30]
-    });
+            <!-- Right: Sanctuary Dossier Card -->
+            <div class="col-lg-5">
+                <div class="dossier-card p-4" id="dossierCard">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-success" id="dossierType">National Park</span>
+                        <span class="badge bg-light text-dark border" id="dossierProvince">Bagmati Province</span>
+                    </div>
+                    <h3 class="fw-bold text-dark mb-1" id="dossierName">Chitwan National Park</h3>
+                    <div class="small text-muted mb-3" id="dossierLocation">District: Chitwan, Nawalparasi, Parsa, Makwanpur</div>
 
-    const conservationAreaIcon = L.icon({
-        iconUrl: '{% static "myapp/images/conservationarea.png" %}', // Path to the conservation area marker
-        iconSize: [30, 30],
-        iconAnchor: [15, 30],
-        popupAnchor: [0, -30]
-    });
-
-    // Initialize Leaflet map
-    const map = L.map('map').setView([28.3949, 84.1240], 7); // Center at Nepal
-
-    // Add OpenStreetMap tile layer
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-
-    // Add scale control
-    L.control.scale({ position: 'bottomleft', metric: true, imperial: false }).addTo(map);
-
-    // Data for national parks in Nepal
-    const parks = [
-        { name: "Chitwan National Park", province: "Bagmati", district: "Chitwan", coords: [27.5291, 84.3542], description: "Nepal's first national park is Chitwan National Park. Originally established as the Royal Chitwan National Park in 1973, it was designated a World Heritage Site in 1984.It spans 952.63 km2 (367.81 sq mi) in the districts of Nawalpur, Chitwan, Makwanpur, and Parsa, which are located in the subtropical Inner Terai lowlands of south-central Nepal.This park is a biodiversity hotspot with sal forests, grasslands, and riverine ecosystems. It shelters over 700 plant species, 68 mammal species such as Bengal tigers, one-horned rhinoceroses, and gharials, as well as over 600 bird species, including the greater adjutant and Bengal florican.", image: "https://imgs.search.brave.com/j-Im_AuRg4QKLKKmvnpBzAx19qTwMUvWHrpSaJDdyo8/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly90aWdl/cmVuY291bnRlci5j/b20vd3AtY29udGVu/dC91cGxvYWRzLzIw/MTkvMDUvTmF0aW9u/YWwtUGFyay5qcGc" },
-        { name: "Sagarmatha National Park", province: "Province 1", district: "Solukhumbu", coords: [27.9333, 86.8000], description: "In 1976, Sagarmatha National Park was established in the Solukhumbu District in the Himalayas in eastern Nepal. It has an area of 1,148 km2 (443 sq mi). With Mount Everest included, its elevation ranges from 2,845 to 8,848 m (9,334 to 29,029 ft). It borders Makalu Barun National Park to the east and the Dudh Kosi River to the south. The Sacred Himalayan Landscape includes it.Sagarmatha National Park is home to alpine vegetation, including rhododendrons, birch, and juniper. It protects over 1,000 plant species, 30 species of mammals like snow leopards, red pandas, Himalayan tahr, and musk deer, and around 200 bird species, including the Himalayan monal, blood pheasants, and snowcocks.", image:"https://nationalparks-15bc7.kxcdn.com/images/parks/sagarmatha/Sagarmatha%20National%20Park%20ama%20chablam.jpg" },
-        { name: "Bardiya National Park", province: "Lumbini", district: "Bardiya", coords: [28.3500, 81.6333], description: "Originally known as Royal Bardia National Park, Bardiya National Park is a protected area in Nepal that was established in 1988. The largest and most untouched national park in Nepal's Terai, it spans 968 km2 (374 sq mi) and is located in the Bardiya District, next to the eastern bank of the Karnali River and divided by the Babai River. The summit of the Siwalik Hills marks its northern boundaries. The protected region is severely disrupted by the Nepalgunj-Surkhet highway, which partially marks the southern boundary.Bardia protects around 500 plant species, 53 mammal species including Bengal tigers, swamp deer, and Gangetic dolphins, and over 400 bird species like the sarus crane, Bengal florican, and hornbills.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Bardiya_02.jpg/1920px-Bardiya_02.jpg" },
-        { name: "Langtang National Park", province: "Bagmati", district: "Rasuwa", coords: [28.2116, 85.5707], description: "The establishment of Lantang National Park in 1976 aimed to preserve the region's distinctive flora and fauna. It is the Central Himalayan Region's closest national park to Kathmandu, the country's capital. Located in the southern mountainous region of the Nepal-China (Tibet) border, the park spans 1710 square kilometers and includes portions of the districts of Nuwakot, Rasuwa, and Sindhupalchok. A 420 square kilometer region inside and surrounding the park was designated as a buffer zone in 1998. The park is rich in biodiversity and serves as a meeting place between the Indo-Malayan and Palearctic worlds. This park features oak, maple, fir, blue pine, and rhododendron forests, protecting approximately 1,000 plant species. It is also a refuge for 46 mammal species like red pandas, snow leopards, and Himalayan black bears, and 345 bird species, including the Danphe and wood snipe.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Gosainkunda_Lake.jpg/1920px-Gosainkunda_Lake.jpg" },
-        { name: "Rara National Park", province: "Karnali", district: "Mugu", coords: [29.5233, 82.1046], description: "In the Nepalese Himalayas, Rara National Park was established in 1976 as a protected area. In the districts of Mugu and Jumla, it is the smallest national park in the country, spanning 106 km2 (41 sq mi). Its primary feature is Rara Lake, which is 2,990 meters (9,810 feet) above sea level.The park was created in order to preserve Nepal's distinctive Humla-Jumla Region's flora and fauna.Centered around the pristine Rara Lake, this park shelters 500 plant species, 51 mammal species such as red pandas and Himalayan black bears, and 214 bird species, including coots and the Impeyan pheasant. The region is also rich in medicinal herbs and alpine vegetation.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Rara_Lake_Northern_Corner.jpg/1920px-Rara_Lake_Northern_Corner.jpg" },
-        { name: "Makalu Barun National Park", province: "Province 1", district: "Sankhuwasabha", coords: [27.6167, 87.1667], description: "Makalu Barun National Park was established in 1991 as Sagarmatha National Park's eastern extension. It has a 1500 sq km area. Additionally, in 1999, the 830 sq km buffer zone was expanded. This protected area's elevation ranges from 435 m to more than 8000 m. As a result, Makalu Barun National Park is the only protected area in the world that has both tropical woods and snow-capped mountains. This protected region also contains Mount Makalu, the fifth-highest mountain in the world at 8,463 meters. Similarly, some of the peaks in the Makalu Region are Mera Peak (6654 m), Baruntse (7,129 m), and Chamlang (7,319 m). The sacred Himalayan landscape includes the national park as well.A biodiversity-rich area in eastern Nepal, it shelters 3,000 plant species, including rhododendrons and orchids, 88 mammal species like red pandas, snow leopards, and Assamese macaques, and 440 bird species such as sunbirds and spiny babblers.", image:"https://imgs.search.brave.com/iCFnd5R6TuLwTs5lUHqjejqpRYYAxjgg6HQviLKe_kY/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly91cGxv/YWQud2lraW1lZGlh/Lm9yZy93aWtpcGVk/aWEvY29tbW9ucy9h/L2E3L1JlcHVrX01h/a2FsdV9CYXJ1bl9W/YWxsZXlfTmVwYWwu/anBn" },
-        { name: "Shey Phoksundo National Park", province: "Karnali", district: "Dolpa", coords: [29.1811, 82.7569], description: "Shey-phoksundo National Park is situated in the Trans-Himalayan region of northwest Nepal. It is Nepal’s largest National Park covering an area of 3,555 km2. It was established in 1984 to preserve a unique Trans-Himalayan ecosystem with a diversity of flora and fauna. The Park’s climatic differences, altitude variations, and different zoo-geographical regions support a diverse range of biotic systems. In 1998, an area of 1349 km2 surrounding the park was declared as buffer zone, which consists of forests and private lands.Encompassing Shey Phoksundo Lake, this park is home to 1,000 plant species, 29 mammal species like snow leopards, blue sheep, and Tibetan wolves, and 200 bird species, including the Himalayan griffon and Tibetan snowcock.", image:"https://imgs.search.brave.com/huV6HcsIV892YczKqLpmVnkEDxRvr3Q8Hs3d_yhaD50/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/bmVwYWx0cmVra2lu/Zy5jb20vd3AtY29u/dGVudC91cGxvYWRz/LzIwMTkvMDMvc2hl/eS1waG9rc3VuZG8t/bmF0aW9uYWwtcGFy/ay0xLTk3NXg1NDAu/anBn"},
-        { name: "Khaptad National Park", province: "Sudurpashchim", district: "Doti", coords: [29.1619, 80.9100], description: "Famous for its religious significance and biodiversit, Khaptad National Park is located in the Far-western region of Nepal. The park was gazetted in 1984 covering an area of 225 sq. km. The area of buffer zone is 216 sq.km. The park is the only mid-mountain national park in western Nepal, representing a unique and important ecosystem. The late Khaptad Swami moved to the area in 1940's to meditate and worship. He spent about 50 years as a hermit and became a renowned spiritual saint.Known for its temperate forests and 224 medicinal herbs, Khaptad is home to 567 plant species, 23 mammal species like leopards and musk deer, and 287 bird species, including Danphe, partridges, and flycatchers.", image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/05/2c/e3/96/khaptad-grassland.jpg?w=900&h=-1&s=1" },
-        { name: "Shivapuri Nagarjun National Park", province: "Bagmati", district: "Kathmandu", coords: [27.8000, 85.4000], description: "Shivapuri Nagarjun National Park (159 sq km) is situated on the northern fringe of Kathmandu valley and lies about 12 km away from the center of capital city. The area was gazetted as the country's ninth national park in 2002. Prior its declaration as national park, it was managed under the Shivapuri Watershed Development Board, and was later declared as Shivapuri Watershed and Wildlife Reserve.It is home to over 500 plant species, including oaks, pines, and rhododendrons, and a variety of medicinal herbs. The park protects 19 mammal species, such as leopards, jungle cats, and Himalayan black bears, along with 177 bird species, including the Himalayan monal, kalij pheasant, and various woodpeckers.", image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/09/21/4d/ac/shivapuri-nagarjun-national.jpg?w=900&h=500&s=1" }
-    ];
-
-    // Data for conservation areas in Nepal
-    const conservationAreas = [
-        { name: "Annapurna Conservation Area", province: "Gandaki", district: "Kaski", coords: [28.5333, 83.8667], description: "Largest conservation area, The Annapurna Conservation Area (ACA) has been established in 1992. It has an area of 7629 sq. km. The conservation area encompasses the Annapurna himalayan range and also contains the world's deepest valley Kali Gandaki River Valley. It is bounded by the dry alpine deserts of Mustang and Tibet (China) in the north, by the Kali Gandaki River in the west, by Marsyandi Valley to wards east and by valleys and foothills of northern of Pokhara valley in the south border.It boasts diverse flora like rhododendrons, orchids, and medicinal plants. It is home to over 1,226 plant species, 100 mammal species including snow leopards and musk deer, and 478 bird species such as pheasants, vultures, and eagles.", image: "https://upload.wikimedia.org/wikipedia/commons/5/52/AnapurnaFromPokhara.jpg" },
-        { name: "Manaslu Conservation Area", province: "Gandaki", district: "Gorkha", coords: [28.5672, 84.5600], description: "Manaslu has been declared as conservation area in 1998 by the government of Nepal. It covers an area of 1663 sq. km. The area harbors a mosaic of habitats that inhabits 33 species of mammals, 110 species of birds, 11 species of butterflies and 3 species of reptiles. There are approx. 2000 species of plants, 11 types of forests and over 50 species on useful plants. The bio-climatic zones vary from sub-tropical to Nival. The altitude rises from a mere 600m. to the summit of Mt. Manaslu (8,163), the eighth highest peak in the world.", image: "https://imgs.search.brave.com/iBOb-JqHIf3xc-as5etucQy8bzm8lxFTKBZOvL3GlQM/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9uZXBh/bGdyYW0uY29tL3dw/LWNvbnRlbnQvdXBs/b2Fkcy8yMDIyLzEy/L01hbmFzbHUtY29u/c2VydmF0aW9uLWFy/ZWEtMy0xMDI0eDQy/OS5qcGc" },
-        { name: "Kanchenjunga Conservation Area", province: "Province 1", district: "Taplejung", coords: [27.7041, 88.0986], description: "Kanchenjunga Conservation Area is named after Mt. Kanchenjunga (8,586m) - second highest mountain in Nepal and the third highest in the world. Kanchenjunga has been designated as a conservation area in March 1998. It covers an area of 2035 sq. km. in Taplejung district, lies in the northeast corner of Nepal. The conservation area with unique mountain ecosystems is envisioned as a tri-national peace park with Tibet Autonomous Region (TAR) of China to the north and Sikkim, India, in the east. Sikkim already has Khangchenzonga National Park adjoining KCA whereas the extension of Qomolungma Nature Reserve in TAR to cover the land bordering KCA is in progress from China side.Located near the world’s third-highest peak, it harbors 2,500 plant species, 250 bird species, and 20 mammal species, including snow leopards, red pandas, and Himalayan black bears. The region is also home to orchids, medicinal herbs, and rich avian life.", image: "https://imgs.search.brave.com/Y3N5oIz0wfNhE5FYX4rx5-WkIZk5xdDnJK5AFeXRezo/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/bmVwYWx2aXNpdG9y/cy5jb20vd3AtY29u/dGVudC91cGxvYWRz/LzIwMjAvMDUva2Fu/Y2hlbmp1bmdhLXRy/ZWstOTAweDU0MC0x/LTc4MHg0NzAuanBn" },
-        { name: "Api Nampa Conservation Area", province: "Sudurpashchim", district: "Darchula", coords: [29.9000, 80.7333], description: "The Api-Nampa Conservation Area is a protected area in the western Nepal that was established in 2010. It has an area of 1,903 km2 (735 sq mi).It ranges in elevation from 518 to 7,132 m (1,699 to 23,399 ft) at the Himalayan peak Api, and is part of the Kailash Sacred Landscape. Named after the two peaks Api and Nampa, it was established to conserve the unique biodiversity and cultural heritage of the area. It is inhabited by 54,358 people living in 8966 households.Situated in the far-west, this conservation area shelters 1,200 plant species, 101 bird species, and mammals like musk deer, snow leopards, and Himalayan black bears. The region also supports medicinal herbs and alpine vegetation. ", image: "https://imgs.search.brave.com/9Cu9booy7Fofo9XE8P_MFhAx3icGeGjXwHCsZUjmBig/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/bGFuZG5lcGFsLmNv/bS93cC1jb250ZW50/L3VwbG9hZHMvMjAy/MC8wNS9BcGktTmFt/cGEtQ29uc2VydmF0/aW9uLUFyZWEuanBn" },
-        { name: "Gaurishankar Conservation Area", province: "Bagmati", district: "Dolakha", coords: [27.7903, 86.1476], description: "Gaurishankar Conservation Area covers an area of 2,179 square kilometers and encompasses 22 Village Development Committees of 3 districts (Alampu, Bigu, Bulung, Chankhu, Chilankha, Gaurishankar, Kalinchok, Khare, Laduk, Lamabagar, Marbu, Orang, Suri and Syama VDCs of Dolakha district; Fulpingkatti, Ghorthali, Gumba, Listikot, Marming and Tatopani VDCs of Sindhupalchok district; Chuchure and Gumdel VDCs of Ramechhap district).Encompassing the Gaurishankar mountain range, it harbors 2,035 plant species, 235 bird species, and 34 mammal species, including snow leopards, red pandas, and Himalayan tahrs. It also serves as a watershed for major rivers.", image: "https://imgs.search.brave.com/wAUqFZ8n3-DkAaI4ZE5jTiojVZUSHxDHc4EwodGsXIQ/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly90aWdl/cmVuY291bnRlci5j/b20vd3AtY29udGVu/dC91cGxvYWRzLzIw/MjAvMDMvQ2xpbWF0/ZS1Mb2NhdGlvbi1H/YXVyaXNoYW5rYXIt/Q29uc2VydmF0aW9u/LWFyZWEtMTAyNHgz/ODQuanBn" }
-    ];
-
-    // Create layer groups
-    const nationalParksLayer = L.layerGroup();
-    const conservationAreasLayer = L.layerGroup();
-
-    // Function to add markers with click events
-    const addCustomMarker = (data, icon, layer, type) => {
-        data.forEach((location) => {
-            const marker = L.marker(location.coords, { icon: icon }).addTo(layer);
-            marker.on('click', () => {
-                // Update the description section with image and description
-                document.getElementById('description').innerHTML = `
-                    <h4>${location.name}</h4>
-                    <div style="display: flex; align-items: flex-start; gap: 20px;">
-                      <img src="${location.image}" alt="${location.name}" 
-                        style="width: 50%; max-height: 300px; object-fit: cover; flex-shrink: 0;" />
-                      <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 5px;">
-                        <p style="margin: 0; text-align:left;"><b>Type:</b> ${type}</p>
-                        <p style="margin: 0; text-align: left;"><b>Province:</b> ${location.province}</p>
-                        <p style="margin: 0; text-align: left;"><b>District:</b> ${location.district}</p>
-                        <p style="font-family: serif; font-weight: normal; text-align: left; margin: 0; color: #333; line-height: 1.5;">
-                        ${location.description || "Description not available."}
-                        </p>
-                      </div>
+                    <div class="mb-3 rounded-3 overflow-hidden" style="max-height: 220px;">
+                        <img src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=800&auto=format&fit=crop" 
+                             id="dossierImage" 
+                             alt="Sanctuary Landscape" 
+                             class="w-100 h-100 object-fit-cover shadow-sm">
                     </div>
 
-                `;
-            });
+                    <div class="p-3 bg-light rounded-3 border mb-3">
+                        <div class="row text-center g-2 small">
+                            <div class="col-4">
+                                <div class="text-muted" style="font-size:0.7rem;">IUCN CATEGORY</div>
+                                <div class="fw-bold text-dark" id="dossierIucn">Category II</div>
+                            </div>
+                            <div class="col-4 border-start border-end">
+                                <div class="text-muted" style="font-size:0.7rem;">DESIGNATION</div>
+                                <div class="fw-bold text-success" id="dossierEst">Est. 1973</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-muted" style="font-size:0.7rem;">GAZETTED AREA</div>
+                                <div class="fw-bold text-primary" id="dossierArea">952.6 km²</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mb-1"><i class="fa-solid fa-align-left text-primary me-2"></i>Conservation Significance & Ecology:</h6>
+                    <p class="small text-secondary flex-grow-1" id="dossierDescription" style="line-height:1.6;">
+                        Nepal's first national park and a UNESCO World Heritage site (1984). Located in the subtropical Inner Terai lowlands, Chitwan harbors dense sal forests, riverine grasslands, and alluvial floodplains. It is the primary global sanctuary for the Greater One-Horned Rhino (752 in 2021) and the Royal Bengal Tiger (128 resident individuals in Chitwan alone).
+                    </p>
+
+                    <div class="d-flex gap-2 pt-2 border-top">
+                        <a href="{% url 'map_view' %}" class="btn btn-sm btn-primary fw-bold flex-grow-1">
+                            <i class="fa-solid fa-draw-polygon me-1"></i>Run Habitat Gap Analysis
+                        </a>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="map.setView([28.3949, 84.1240], 7)">
+                            <i class="fa-solid fa-arrows-to-eye me-1"></i>Reset View
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light py-4 border-top border-secondary mt-5">
+        <div class="container text-center">
+            <div class="mb-2">
+                <span class="fw-bold">Nepal Biodiversity Chronicles</span> &bull; 
+                <span class="text-secondary">DNPWC &bull; GBIF &bull; Protected Area Network</span>
+            </div>
+            <div class="small text-secondary">
+                &copy; 2026 Himalayan BioGIS Project &bull; 
+                <a href="{% url 'map_view' %}" class="text-light text-decoration-none">WebGIS Workbench</a> &bull; 
+                <a href="{% url 'species' %}" class="text-light text-decoration-none">Species</a> &bull; 
+                <a href="{% url 'documentation' %}" class="text-light text-decoration-none">Methodology</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const parks = [
+            { name: "Chitwan National Park", type: "National Park", iucn: "Category II", est: "1973", area: "952.6 km²", province: "Bagmati", district: "Chitwan, Nawalpur, Parsa", coords: [27.5291, 84.3542], description: "Nepal's first national park and a UNESCO World Heritage site (1984). Located in the subtropical Inner Terai lowlands, Chitwan harbors dense sal forests, riverine grasslands, and alluvial floodplains. It is the primary global sanctuary for the Greater One-Horned Rhino (752 in 2021) and the Royal Bengal Tiger (128 resident individuals in Chitwan alone).", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=800&auto=format&fit=crop" },
+            { name: "Bardiya National Park", type: "National Park", iucn: "Category II", est: "1988", area: "968.0 km²", province: "Lumbini", district: "Bardiya", coords: [28.3500, 81.6333], description: "The largest and most pristine wilderness in Nepal's western Terai, bordered by the Karnali River and bisected by the Babai River. Bardiya is internationally recognized for tiger recovery, hosting 125 Royal Bengal Tigers, wild Asian elephants, and the transboundary Khata Wildlife Corridor connecting directly to Katerniaghat Wildlife Sanctuary in India.", image: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?q=80&w=800&auto=format&fit=crop" },
+            { name: "Sagarmatha National Park", type: "National Park", iucn: "Category II", est: "1976", area: "1,148 km²", province: "Koshi", district: "Solukhumbu", coords: [27.9333, 86.8000], description: "UNESCO World Heritage Site spanning the Everest massif from 2,845m to 8,848.86m. Protects fragile subalpine birch-fir-rhododendron forests and alpine tundra, sheltering snow leopards, musk deer, Himalayan tahr, red pandas, and over 200 bird species including the national bird Danphe.", image: "https://images.unsplash.com/photo-1506038634487-60a69ae4b7b1?q=80&w=800&auto=format&fit=crop" },
+            { name: "Langtang National Park", type: "National Park", iucn: "Category II", est: "1976", area: "1,710 km²", province: "Bagmati", district: "Rasuwa, Nuwakot, Sindhupalchok", coords: [28.2116, 85.5707], description: "Closest Himalayan national park to Kathmandu, spanning 1,000m to 7,245m at Langtang Lirung. Represents the transition between Indo-Malayan and Palearctic ecozones with oak, maple, fir, blue pine, and 30 rhododendron species, home to red pandas, snow leopards, and black bears.", image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop" },
+            { name: "Shey Phoksundo National Park", type: "National Park", iucn: "Category II", est: "1984", area: "3,555 km²", province: "Karnali", district: "Dolpa, Mugu", coords: [29.1811, 82.7569], description: "Nepal's largest national park situated in the trans-Himalayan Tibetan plateau rain-shadow. Encompasses the turquoise oligotrophic Lake Phoksundo (3,611m), protecting prime snow leopard breeding habitat, blue sheep (bharal), Tibetan wolves, and historic Bonpo monasteries.", image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=800&auto=format&fit=crop" },
+            { name: "Rara National Park", type: "National Park", iucn: "Category II", est: "1976", area: "106 km²", province: "Karnali", district: "Mugu, Jumla", coords: [29.5233, 82.1046], description: "Nepal's smallest national park, centered on the pristine Lake Rara (2,990m), the largest high-altitude freshwater lake in Nepal. Shelters endangered red pandas, musk deer, Himalayan black bears, and wintering migratory waterfowl along the Central Asian Flyway.", image: "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?q=80&w=800&auto=format&fit=crop" },
+            { name: "Makalu Barun National Park", type: "National Park", iucn: "Category II", est: "1991", area: "1,500 km²", province: "Koshi", district: "Sankhuwasabha, Solukhumbu", coords: [27.6167, 87.1667], description: "The only protected area globally spanning tropical river valleys (435m) to the summit of Mt. Makalu (8,463m). Contains pristine cloud forests, over 3,000 flowering plant species, 88 mammal species, and 440 bird species, including rare pheasants and sunbirds.", image: "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?q=80&w=800&auto=format&fit=crop" },
+            { name: "Annapurna Conservation Area", type: "Conservation Area", iucn: "Category VI", est: "1992", area: "7,629 km²", province: "Gandaki", district: "Kaski, Myagdi, Mustang, Manang", coords: [28.5333, 83.8667], description: "Nepal's largest protected area and a pioneer of community-based integrated conservation management. Encompasses the Annapurna massif, the Kali Gandaki Gorge (world's deepest gorge), over 1,226 plant species, and 100 mammal species managed in partnership with indigenous communities.", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=800&auto=format&fit=crop" },
+            { name: "Manaslu Conservation Area", type: "Conservation Area", iucn: "Category VI", est: "1998", area: "1,663 km²", province: "Gandaki", district: "Gorkha", coords: [28.5672, 84.5600], description: "Encompassing Mount Manaslu (8,163m), the world's eighth highest peak. Protects 33 mammal species including snow leopards, musk deer, and blue sheep, along with 2,000 plant species and ancient Tibetan Buddhist cultural enclaves.", image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop" },
+            { name: "Kanchenjunga Conservation Area", type: "Conservation Area", iucn: "Category VI", est: "1998", area: "2,035 km²", province: "Koshi", district: "Taplejung", coords: [27.7041, 88.0986], description: "Surrounding Mount Kanchenjunga (8,586m) in eastern Nepal bordering Sikkim (India) and Tibet (China). Envisioned as a tri-national peace park, it hosts high concentrations of red pandas, snow leopards, and over 2,500 species of flowering plants.", image: "https://images.unsplash.com/photo-1506038634487-60a69ae4b7b1?q=80&w=800&auto=format&fit=crop" }
+        ];
+
+        // Initialize Map
+        const map = L.map('map', {
+            center: [28.3949, 84.1240],
+            zoom: 7,
+            minZoom: 6,
+            maxZoom: 14
         });
-    };
 
-    // Add markers to respective layers
-    addCustomMarker(parks, nationalParkIcon, nationalParksLayer, "National Park");
-    addCustomMarker(conservationAreas, conservationAreaIcon, conservationAreasLayer, "Conservation Area");
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, USGS, FAO, NPS, NRCAN',
+            maxZoom: 18
+        }).addTo(map);
 
-    // Add layer control
-    const overlays = {
-        "National Parks": nationalParksLayer,
-        "Conservation Areas": conservationAreasLayer
-    };
-    L.control.layers(null, overlays).addTo(map);
+        const parkMarkers = {};
 
-    // Add layers to the map
-    nationalParksLayer.addTo(map);
-    conservationAreasLayer.addTo(map);
-</script>
+        function displayDossier(park) {
+            document.getElementById('dossierName').textContent = park.name;
+            document.getElementById('dossierType').textContent = park.type;
+            document.getElementById('dossierType').className = park.type === 'National Park' ? 'badge bg-success' : 'badge bg-primary';
+            document.getElementById('dossierProvince').textContent = `${park.province} Province`;
+            document.getElementById('dossierLocation').textContent = `District: ${park.district}`;
+            document.getElementById('dossierIucn').textContent = park.iucn;
+            document.getElementById('dossierEst').textContent = `Est. ${park.est}`;
+            document.getElementById('dossierArea').textContent = park.area;
+            document.getElementById('dossierDescription').textContent = park.description;
+            if (park.image) {
+                document.getElementById('dossierImage').src = park.image;
+            }
+        }
 
-<!-- Bootstrap JS -->
-<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" crossorigin="anonymous"></script>
+        parks.forEach(park => {
+            const isNP = park.type === 'National Park';
+            const marker = L.circleMarker(park.coords, {
+                radius: isNP ? 8 : 7,
+                fillColor: isNP ? '#059669' : '#1e40af',
+                color: '#ffffff',
+                weight: 2,
+                fillOpacity: 0.9
+            }).addTo(map);
+
+            marker.bindPopup(`
+                <div style="min-width:180px;">
+                    <span class="badge ${isNP ? 'bg-success' : 'bg-primary'} mb-1">${park.type}</span>
+                    <h6 class="fw-bold mb-1">${park.name}</h6>
+                    <div class="small mb-1"><strong>Province:</strong> ${park.province}</div>
+                    <div class="small mb-2"><strong>Area:</strong> ${park.area}</div>
+                    <button class="btn btn-xs btn-outline-dark w-100 py-1" onclick="focusSanctuary('${park.name}')">View Dossier</button>
+                </div>
+            `);
+
+            marker.on('click', () => {
+                displayDossier(park);
+            });
+
+            parkMarkers[park.name] = { marker, park };
+        });
+
+        // Add Protected Areas Symbology Legend Control
+        const paMapLegend = L.control({ position: 'bottomright' });
+        paMapLegend.onAdd = function () {
+            const div = L.DomUtil.create('div', 'p-2 bg-white bg-opacity-95 rounded-3 shadow-sm border small');
+            div.style.maxWidth = '210px';
+            div.style.lineHeight = '1.45';
+            div.innerHTML = `
+                <div class="fw-bold text-dark border-bottom pb-1 mb-1" style="font-size:0.74rem;">
+                    <i class="fa-solid fa-layer-group text-primary me-1"></i>Protected Area Category
+                </div>
+                <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#059669;margin-right:6px;flex-shrink:0;"></span>
+                    National Park (IUCN II)
+                </div>
+                <div class="d-flex align-items-center" style="font-size:0.72rem;">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#1e40af;margin-right:6px;flex-shrink:0;"></span>
+                    Conservation Area (IUCN VI)
+                </div>
+            `;
+            return div;
+        };
+        paMapLegend.addTo(map);
+
+        window.focusSanctuary = function(name) {
+            document.querySelectorAll('.filter-pill-btn').forEach(b => {
+                if (b.textContent.includes(name.split(' ')[0])) {
+                    b.classList.add('active');
+                } else {
+                    b.classList.remove('active');
+                }
+            });
+
+            if (parkMarkers[name]) {
+                const item = parkMarkers[name];
+                map.flyTo(item.park.coords, 9, { duration: 1.2 });
+                item.marker.openPopup();
+                displayDossier(item.park);
+            }
+        };
+    </script>
 </body>
 </html>

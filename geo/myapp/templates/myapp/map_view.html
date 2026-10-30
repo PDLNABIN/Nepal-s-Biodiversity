@@ -1,379 +1,2603 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Geospatial Analysi</title> 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css">
+    <title>Scientific WebGIS & Biodiversity Informatics - Nepal & Transboundary India</title>
+    
+    <!-- Google Fonts: Inter, Fira Sans, Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Turf.js for geodesic buffers -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+    <!-- KaTeX for rigorous mathematical formula typesetting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-nav: #0f172a;
+            --border-subtle: #e2e8f0;
+            --border-hover: #cbd5e1;
+            --color-primary: #1e40af;
+            --color-primary-dark: #1e3a8a;
+            --color-primary-light: #eff6ff;
+            --color-forest: #059669;
+            --color-forest-dark: #047857;
+            --color-forest-light: #ecfdf5;
+            --color-amber: #d97706;
+            --color-amber-light: #fffbeb;
+            --color-danger: #dc2626;
+            --color-danger-light: #fef2f2;
+            --color-info: #0284c7;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --font-sans: 'Inter', 'Fira Sans', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.10);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-body);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Modern Scientific Navbar */
+        .navbar-workbench {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .navbar-brand {
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.2px;
+        }
+        .live-status-pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 6px;
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .navbar-workbench .nav-link {
+            font-weight: 500;
+            font-size: 0.88rem;
+            color: #94a3b8;
+            padding: 0.5rem 0.85rem;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+        }
+        .navbar-workbench .nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .navbar-workbench .nav-link.active {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            font-weight: 600;
+        }
+
+        /* Toolbar Panel */
+        .toolbar-panel {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-sm);
+        }
+        .form-select-scientific, .form-control-scientific {
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--text-heading);
+            background-color: #f8fafc;
+            transition: all 0.2s ease;
+        }
+        .form-select-scientific:focus, .form-control-scientific:focus {
+            border-color: #3b82f6;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        .toolbar-section-label {
+            font-size: 0.73rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        /* Map Container & Overlays */
+        #mapWrapper {
+            position: relative;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-subtle);
+        }
+        #map {
+            height: 680px;
+            width: 100%;
+            background: #f1f5f9;
+        }
+        .map-coord-bar {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 990;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(6px);
+            color: #f1f5f9;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+            pointer-events: none;
+        }
+        .map-preset-pill-bar {
+            position: absolute;
+            top: 12px;
+            left: 55px;
+            z-index: 990;
+            display: flex;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            padding: 4px 6px;
+            border-radius: 30px;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+        .btn-preset {
+            border: none;
+            background: transparent;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #475569;
+            padding: 3px 10px;
+            border-radius: 20px;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .btn-preset:hover {
+            color: #0f172a;
+            background: rgba(0,0,0,0.06);
+        }
+        .btn-preset.active {
+            background: var(--color-primary);
+            color: #ffffff;
+            box-shadow: 0 1px 3px rgba(30, 64, 175, 0.35);
+        }
+
+        /* Layer Quick-Toggles Pill Bar */
+        .btn-layer-pill {
+            border: 1px solid var(--border-subtle);
+            background: #ffffff;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #475569;
+            padding: 4px 12px;
+            border-radius: 20px;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+            user-select: none;
+        }
+        .btn-layer-pill:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #0f172a;
+            transform: translateY(-1px);
+        }
+        .btn-layer-pill.active {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(30, 64, 175, 0.25);
+        }
+        .btn-layer-pill.active i {
+            color: #ffffff !important;
+        }
+
+        /* Floating Collapsible Legend */
+        .floating-legend-panel {
+            position: absolute;
+            bottom: 24px;
+            right: 12px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            width: 275px;
+            max-height: 480px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.16);
+            border: 1px solid var(--border-subtle);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+        }
+        .floating-legend-panel.collapsed .legend-body {
+            display: none !important;
+        }
+        .floating-legend-panel.collapsed {
+            max-height: 40px;
+            width: auto;
+        }
+        .legend-header {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+        }
+        .floating-legend-panel.collapsed .legend-header {
+            border-radius: var(--radius-md);
+            border-bottom: none;
+        }
+        .legend-body {
+            padding: 10px 12px;
+            overflow-y: auto;
+            max-height: 380px;
+        }
+        .legend-group-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            margin-bottom: 4px;
+            padding-bottom: 2px;
+            border-bottom: 1px dashed var(--border-subtle);
+        }
+        .legend-group-title:first-child {
+            margin-top: 0;
+        }
+        .legend-row {
+            display: flex;
+            align-items: center;
+            padding: 3px 0;
+            font-size: 0.76rem;
+            color: var(--text-body);
+            transition: opacity 0.2s ease;
+        }
+        .legend-row.inactive {
+            opacity: 0.40;
+        }
+        .legend-row.inactive:hover {
+            opacity: 0.85;
+        }
+        .legend-symbol {
+            flex-shrink: 0;
+            width: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+        .legend-symbol-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+        }
+        .legend-symbol-outlier {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1.5px dashed #2c3e50;
+            background: #7f8c8d;
+        }
+        .legend-symbol-polygon {
+            width: 16px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        .legend-symbol-line {
+            width: 16px;
+            height: 3px;
+            border-radius: 1px;
+        }
+        .legend-symbol-dashed {
+            width: 16px;
+            height: 12px;
+            border-radius: 2px;
+            border: 1.5px dashed;
+        }
+        .legend-label {
+            flex-grow: 1;
+            line-height: 1.25;
+        }
+
+        /* Metric Cards */
+        .metric-card-upgraded {
+            background: var(--bg-surface);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .metric-card-upgraded::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+        .metric-card-upgraded.card-border-primary::before { background: #3b82f6; }
+        .metric-card-upgraded.card-border-forest::before { background: #10b981; }
+        .metric-card-upgraded.card-border-amber::before { background: #f59e0b; }
+        .metric-card-upgraded.card-border-danger::before { background: #ef4444; }
+
+        .metric-card-upgraded:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-hover);
+        }
+        .metric-value-upgraded {
+            font-size: 1.45rem;
+            font-weight: 700;
+            font-family: var(--font-sans);
+            letter-spacing: -0.5px;
+            color: var(--text-heading);
+            line-height: 1.2;
+        }
+        .metric-label-upgraded {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        .metric-subtext-upgraded {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Tab System */
+        .analytics-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+        .nav-pills-scientific {
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: var(--radius-md);
+            display: flex;
+            gap: 4px;
+            border: 1px solid var(--border-subtle);
+        }
+        .nav-pills-scientific .nav-link {
+            flex: 1;
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #64748b;
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
+            border: none;
+            transition: all 0.2s ease;
+        }
+        .nav-pills-scientific .nav-link:hover {
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.6);
+        }
+        .nav-pills-scientific .nav-link.active {
+            color: #1e40af;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            font-weight: 700;
+        }
+
+        /* Math Typography */
+        .math-tex {
+            font-family: "Cambria Math", "Latin Modern Math", "STIX Two Math", "Times New Roman", serif;
+            letter-spacing: 0.3px;
+        }
+        .math-tex em {
+            font-style: italic;
+            font-family: "Cambria Math", "Times New Roman", serif;
+        }
+
+        /* Monthly Phenology Bars */
+        .month-bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        .month-bar-col:hover {
+            transform: translateY(-2px);
+        }
+        .month-bar-track {
+            height: 48px;
+            width: 100%;
+            background: #f1f5f9;
+            border-radius: 4px;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .month-bar-fill {
+            width: 100%;
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            border-radius: 3px 3px 0 0;
+            transition: height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .month-label {
+            font-size: 0.68rem;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+        .month-count {
+            font-size: 0.65rem;
+            color: #334155;
+            font-weight: bold;
+            font-family: var(--font-mono);
+        }
+
+        /* Badges */
+        .status-badge-CR { background-color: #dc2626; color: white; font-weight: 600; }
+        .status-badge-EN { background-color: #ea580c; color: white; font-weight: 600; }
+        .status-badge-VU { background-color: #d97706; color: white; font-weight: 600; }
+        .status-badge-LC { background-color: #16a34a; color: white; font-weight: 600; }
+        .status-badge-NT { background-color: #0284c7; color: white; font-weight: 600; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Legend Box */
+        .legend-box {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-subtle);
+            font-size: 0.80rem;
+            line-height: 1.5;
+        }
+        .legend-indicator {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            margin-right: 6px;
+            vertical-align: middle;
+            border-radius: 3px;
+        }
+    </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Geospatial Analysis</h1>
-        <div id="map" style="height: 500px;"></div>
-        <div class="row">
-            <div class="col-md-6">
-                <button id="fetch-geoserver-layers" class="btn btn-primary mt-3">Fetch GeoServer Layers</button>
-                <select id="geoserver-layers-dropdown" class="form-control mt-3">
-                    <option value="">Select GeoServer Layer</option>
-                </select>
-                <button id="fetch-postgis-layers" class="btn btn-secondary mt-3">Fetch PostGIS Layers</button>
-                <select id="postgis-layers-dropdown" class="form-control mt-3">
-                    <option value="">Select PostGIS Layer</option>
-                </select>
-                <button id="fetch-gbif-occurrences" class="btn btn-success mt-3">Fetch GBIF Occurrences</button>
-                <button id="fetch-gbif-species" class="btn btn-danger mt-3">Invasive Species</button>
-                <input type="number" id="buffer-diameter" class="form-control mt-3" placeholder="Buffer diameter in meters">
-                <button id="create-buffer" class="btn btn-warning mt-3">Create Buffer</button>
-                <h2>PostGIS Spatial Query</h2>
-                <select id="postgis-query-layer" class="form-control mt-3">
-                    <option value="">Select Layer</option>
-                </select>
-                <select id="postgis-query-property" class="form-control mt-3">
-                    <option value="">Select Property</option>
-                </select>
-                <select id="postgis-query-value" class="form-control mt-3">
-                    <option value="">Select Value</option>
-                </select>
-                <input type="number" id="postgis-query-radius" class="form-control mt-3" placeholder="Radius in meters">
-                <button id="perform-postgis-query" class="btn btn-info mt-3">Perform PostGIS Query</button>
-            </div>
-            <div class="col-md-6">
-                <h2>CQL Filtering</h2>
-                <select id="cql-query-layer" class="form-control mt-3">
-                    <option value="">Select Layer</option>
-                </select>
-                <input type="text" id="cql-query-property" class="form-control mt-3" placeholder="Property name">
-                <input type="text" id="cql-query-value" class="form-control mt-3" placeholder="Property value">
-                <button id="perform-cql-query" class="btn btn-info mt-3">Perform CQL Query</button>
+
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-workbench sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand text-light d-flex align-items-center" href="{% url 'index' %}">
+                <i class="fa-solid fa-mountain-sun text-success me-2 fs-5"></i>
+                <span>Nepal Biodiversity Chronicles</span>
+                <span class="badge bg-dark border border-secondary text-light ms-2 px-2 py-1" style="font-size:0.68rem; font-family:var(--font-mono);">
+                    <span class="live-status-pulse"></span>DNPWC &bull; GBIF ATLAS
+                </span>
+            </a>
+            <button class="navbar-toggler border-secondary text-light" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fa-solid fa-house me-1"></i>Home</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'map_view' %}"><i class="fa-solid fa-map-location-dot me-1"></i>WebGIS Workbench</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'species' %}"><i class="fa-solid fa-paw me-1"></i>Species Profiles</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'conservation_effort' %}"><i class="fa-solid fa-shield-halved me-1"></i>Protected Areas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'documentation' %}"><i class="fa-solid fa-book-bookmark me-1"></i>Methodology</a></li>
+                </ul>
             </div>
         </div>
-        <ul id="layers-list" class="mt-3"></ul>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container-fluid px-4 py-3">
+        <!-- Top Command Header -->
+        <div class="workbench-header-card p-3 mb-3">
+            <div class="row g-3 align-items-center">
+                <!-- 1. Indicator Species Selector -->
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label mb-1 toolbar-section-label" for="speciesSelect">
+                        <i class="fa-solid fa-paw me-1 text-success"></i>Target Indicator Taxon / Community
+                    </label>
+                    <select id="speciesSelect" class="form-select form-select-scientific fw-semibold">
+                        <option value="all_curated" selected>All Curated Flagship Taxa (Community Assemblage, N=2,171)</option>
+                        <optgroup label="Lowland Terai Floodplain Megafauna">
+                            <option value="panthera_tigris">Royal Bengal Tiger (Panthera tigris) [354 Records]</option>
+                            <option value="rhinoceros_unicornis">Greater One-horned Rhino (Rhinoceros unicornis) [329 Records]</option>
+                            <option value="elephas_maximus">Asian Elephant (Elephas maximus) [201 Records]</option>
+                            <option value="gavialis_gangeticus">Gharial Crocodile (Gavialis gangeticus) [5 Records] [CR]</option>
+                        </optgroup>
+                        <optgroup label="Himalayan & Mountain Specialists">
+                            <option value="panthera_uncia">Snow Leopard (Panthera uncia) [35 Records - High Alpine]</option>
+                            <option value="ailurus_fulgens">Red Panda (Ailurus fulgens) [92 Records - Bamboo Fir]</option>
+                            <option value="moschus_leucogaster">Himalayan Musk Deer (Moschus chrysogaster) [6 Records] [EN]</option>
+                            <option value="lophophorus_impejanus">Himalayan Monal / Danphe (Lophophorus impejanus) [300 Records]</option>
+                            <option value="gyps_himalayensis">Himalayan Griffon (Gyps himalayensis) [352 Records]</option>
+                            <option value="rhododendron_arboreum">Tree Rhododendron / Lali Gurans (R. arboreum) [300 Records]</option>
+                            <option value="argya_nipalensis">Spiny Babbler (Turdoides nipalensis - Endemic) [197 Records]</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- 2. Indian Connected Districts Explorer -->
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label mb-1 toolbar-section-label" for="indianDistrictSelect">
+                        <i class="fa-solid fa-flag me-1 text-primary"></i>Connected Indian Border District
+                    </label>
+                    <select id="indianDistrictSelect" class="form-select form-select-scientific">
+                        <option value="">-- All 20 Border Districts (Overview) --</option>
+                        <optgroup label="Uttarakhand (Western Border)">
+                            <option value="Pithoragarh">Pithoragarh (borders Darchula/Baitadi)</option>
+                            <option value="Champawat">Champawat (borders Dadeldhura/Kanchanpur)</option>
+                            <option value="Udham Singh Nagar">Udham Singh Nagar (borders Kanchanpur)</option>
+                        </optgroup>
+                        <optgroup label="Uttar Pradesh (Terai Border)">
+                            <option value="Pilibhit">Pilibhit (Lagga-Bagga / borders Kanchanpur)</option>
+                            <option value="Lakhimpur Kheri">Lakhimpur Kheri (Dudhwa / borders Kailali)</option>
+                            <option value="Bahraich">Bahraich (Katarniaghat / borders Bardia/Banke)</option>
+                            <option value="Shravasti">Shravasti (Sohelwa / borders Banke/Dang)</option>
+                            <option value="Balrampur">Balrampur (Sohelwa / borders Dang/Kapilvastu)</option>
+                            <option value="Siddharthnagar">Siddharthnagar (borders Kapilvastu/Rupandehi)</option>
+                            <option value="Maharajganj">Maharajganj (Sohagibarwa / borders Nawalparasi)</option>
+                        </optgroup>
+                        <optgroup label="Bihar (Southern Border)">
+                            <option value="West Champaran">West Champaran (Valmiki TR / borders Chitwan/Parsa)</option>
+                            <option value="East Champaran">East Champaran (borders Parsa/Bara/Rautahat)</option>
+                            <option value="Sitamarhi">Sitamarhi (borders Rautahat/Sarlahi)</option>
+                            <option value="Madhubani">Madhubani (Mithila / borders Mahottari/Dhanusha)</option>
+                            <option value="Supaul">Supaul (Koshi / borders Saptari)</option>
+                            <option value="Araria">Araria (borders Sunsari/Morang)</option>
+                            <option value="Kishanganj">Kishanganj (Mechi River / borders Morang/Jhapa)</option>
+                        </optgroup>
+                        <optgroup label="West Bengal & Sikkim (Eastern Border)">
+                            <option value="Darjeeling">Darjeeling (Singalila / borders Jhapa/Ilam)</option>
+                            <option value="West Sikkim">West Sikkim (Khangchendzonga / borders Taplejung)</option>
+                            <option value="North Sikkim">North Sikkim (borders North Taplejung)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- 3. GBIF Custom Taxon Search -->
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label mb-1 toolbar-section-label" for="gbifInput">
+                        <i class="fa-solid fa-bolt me-1 text-warning"></i>Live GBIF API Query
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="gbifInput" class="form-control form-control-scientific" placeholder="e.g. Panthera pardus...">
+                        <button class="btn btn-primary fw-semibold px-3" id="btnSearchGbif" type="button"><i class="fa-solid fa-magnifying-glass me-1"></i>Search</button>
+                    </div>
+                </div>
+
+                <!-- 4. Quality & Execution Actions -->
+                <div class="col-lg-2 col-md-6 d-flex align-items-end justify-content-lg-end gap-2">
+                    <button type="button" id="btnToggleOutliers" class="btn btn-sm btn-outline-danger fw-semibold w-100" title="Exclude peripheral geographic outliers">
+                        <i class="fa-solid fa-broom me-1"></i>Outliers Filter
+                    </button>
+                    <button id="btnRunAllAnalytics" class="btn btn-sm btn-success fw-bold px-3 shadow-sm" title="Recompute ecological models">
+                        <i class="fa-solid fa-rotate me-1"></i>Refresh
+                    </button>
+
+                    <!-- Hidden inputs preserving complete backward-compatibility for existing scripts -->
+                    <input type="checkbox" id="toggleFilterOutliers" checked class="d-none">
+                    <input type="checkbox" id="toggleShowOutliers" class="d-none">
+                    <input type="checkbox" id="togglePAs" class="d-none">
+                    <input type="checkbox" id="toggleTransboundary" class="d-none">
+                    <input type="checkbox" id="toggleIndianDistricts" class="d-none">
+                    <input type="checkbox" id="toggleEOO" class="d-none">
+                    <input type="checkbox" id="toggleAOO" class="d-none">
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- Left: Leaflet Map -->
+            <div class="col-lg-7">
+                <!-- Layer Quick-Toggles Pill Bar -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between p-2 mb-2 bg-white rounded border shadow-sm">
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <span class="small fw-bold text-muted me-2" style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.5px;">
+                            <i class="fa-solid fa-layer-group me-1"></i>Layers:
+                        </span>
+                        <button type="button" class="btn btn-layer-pill" id="pillPAs" onclick="toggleLayerPill('pas')" title="Toggle Nepal Protected Area Network (17 PAs)">
+                            <i class="fa-solid fa-shield-halved text-success me-1"></i>Protected Areas
+                        </button>
+                        <button type="button" class="btn btn-layer-pill" id="pillCorridors" onclick="toggleLayerPill('corridors')" title="Toggle Transboundary Wildlife Corridors">
+                            <i class="fa-solid fa-route text-warning me-1"></i>Wildlife Corridors
+                        </button>
+                        <button type="button" class="btn btn-layer-pill" id="pillBorder" onclick="toggleLayerPill('border')" title="Toggle 20 Connected Indian Frontier Districts">
+                            <i class="fa-solid fa-flag text-primary me-1"></i>India Border Zone
+                        </button>
+                        <button type="button" class="btn btn-layer-pill active" id="pillOccurrences" onclick="toggleLayerPill('occurrences')" title="Toggle Clean Species Observation Points">
+                            <i class="fa-solid fa-location-dot text-danger me-1"></i>Species Sightings
+                        </button>
+                        <button type="button" class="btn btn-layer-pill" id="pillIUCN" onclick="toggleLayerPill('iucn')" title="Toggle IUCN EOO Convex Hull & AOO 2km Grid">
+                            <i class="fa-solid fa-draw-polygon text-info me-1"></i>IUCN Range
+                        </button>
+                        <button type="button" class="btn btn-layer-pill" id="pillOutliers" onclick="toggleLayerPill('outliers')" title="Toggle Excluded Peripheral Geographic Outliers">
+                            <i class="fa-solid fa-ban text-secondary me-1"></i>Outliers
+                        </button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 active" id="btnToggleLegend" onclick="toggleLegendCollapse()" style="font-size:0.75rem;" title="Toggle Map Symbology Legend">
+                            <i class="fa-solid fa-layer-group me-1"></i>Map Legend
+                        </button>
+                    </div>
+                </div>
+
+                <div id="mapWrapper">
+                    <div class="map-preset-pill-bar">
+                        <button class="btn btn-preset active" onclick="zoomToPreset('nepal')" title="Whole Nepal Range"><i class="fa-solid fa-mountain me-1"></i>Nepal Core</button>
+                        <button class="btn btn-preset" onclick="zoomToPreset('transboundary')" title="Nepal + Connected Indian Districts"><i class="fa-solid fa-flag me-1"></i>Border Zone</button>
+                        <button class="btn btn-preset" onclick="zoomToPreset('terai')" title="Terai Arc Landscape (TAL)"><i class="fa-solid fa-paw me-1"></i>Terai Arc</button>
+                        <button class="btn btn-preset" onclick="zoomToPreset('himalaya')" title="High Himalayan Sanctuaries"><i class="fa-solid fa-snowflake me-1"></i>Himalaya</button>
+                    </div>
+                    <div id="map"></div>
+                    <div id="mapCoordinatesBar" class="map-coord-bar">
+                        <span><i class="fa-solid fa-crosshairs me-1 text-primary"></i><span id="coordDisplay">Lat: 28.3949°N | Lon: 84.1240°E | Zoom: 7</span></span>
+                    </div>
+
+                    <!-- Floating Interactive Map Symbology Legend -->
+                    <div id="floatingLegend" class="floating-legend-panel">
+                        <div class="legend-header" onclick="toggleLegendCollapse()" title="Click to collapse or expand map legend">
+                            <div class="d-flex align-items-center gap-1">
+                                <i class="fa-solid fa-layer-group text-primary" style="font-size:0.80rem;"></i>
+                                <span class="fw-bold text-dark" style="font-size:0.80rem;">Map Symbology</span>
+                                <span id="legendActiveBadge" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 ms-1" style="font-size:0.62rem;">1 Active</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-link text-muted p-0" id="btnMinimizeLegend" aria-label="Toggle Legend" style="text-decoration:none;">
+                                <i class="fa-solid fa-chevron-down" id="legendChevron" style="font-size:0.75rem;"></i>
+                            </button>
+                        </div>
+                        <div class="legend-body" id="legendBody">
+                            <!-- Section 1: Species Sightings -->
+                            <div class="legend-group-title">Species Sightings</div>
+                            <div class="legend-row" id="legRowOccurrences">
+                                <span class="legend-symbol"><span class="legend-symbol-dot" style="background:#e74c3c;"></span></span>
+                                <span class="legend-label"><strong>Nepal Core Record</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Verified DNPWC/GBIF point</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowIndia">
+                                <span class="legend-symbol"><span class="legend-symbol-dot" style="background:#e67e22;"></span></span>
+                                <span class="legend-label"><strong>India Connected Record</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Border sector transboundary point</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowOutliers">
+                                <span class="legend-symbol"><span class="legend-symbol-outlier"></span></span>
+                                <span class="legend-label"><strong>Excluded Outlier</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Peripheral geographic deviation</span></span>
+                            </div>
+
+                            <!-- Section 2: Protected Lands & Corridors -->
+                            <div class="legend-group-title">Sanctuaries &amp; Boundaries</div>
+                            <div class="legend-row inactive" id="legRowPAs">
+                                <span class="legend-symbol"><span class="legend-symbol-polygon" style="background:rgba(39, 174, 96, 0.45); border:1.5px solid #1e824c;"></span></span>
+                                <span class="legend-label"><strong>Nepal Protected Area</strong> <span class="text-muted d-block" style="font-size:0.68rem;">17 National Parks &amp; Reserves</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowTigerReserves">
+                                <span class="legend-symbol"><span class="legend-symbol-polygon" style="background:rgba(230, 126, 34, 0.45); border:1.5px solid #d35400;"></span></span>
+                                <span class="legend-label"><strong>Indian Tiger Reserve</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Valmiki, Dudhwa, Pilibhit</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowCorridors">
+                                <span class="legend-symbol"><span class="legend-symbol-dashed" style="background:rgba(243, 156, 18, 0.25); border-color:#d35400;"></span></span>
+                                <span class="legend-label"><strong>Wildlife Corridor</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Transboundary open-border link</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowBorder">
+                                <span class="legend-symbol"><span class="legend-symbol-dashed" style="background:rgba(52, 73, 94, 0.2); border-color:#2c3e50;"></span></span>
+                                <span class="legend-label"><strong>Indian Frontier District</strong> <span class="text-muted d-block" style="font-size:0.68rem;">20 connected border districts</span></span>
+                            </div>
+
+                            <!-- Section 3: IUCN Red List Ranges -->
+                            <div class="legend-group-title">IUCN Red List Spatial Ranges</div>
+                            <div class="legend-row inactive" id="legRowEOO">
+                                <span class="legend-symbol"><span class="legend-symbol-dashed" style="background:rgba(230, 126, 34, 0.25); border-color:#d35400;"></span></span>
+                                <span class="legend-label"><strong>Extent of Occurrence (EOO)</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Criterion B1 (Core 95% Convex Hull)</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowAOO">
+                                <span class="legend-symbol"><span class="legend-symbol-polygon" style="background:rgba(52, 152, 219, 0.35); border:1.5px solid #2980b9;"></span></span>
+                                <span class="legend-label"><strong>Area of Occupancy (AOO)</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Criterion B2 (2×2 km Grid)</span></span>
+                            </div>
+
+                            <!-- Section 4: Landscape Dispersal Routing -->
+                            <div class="legend-group-title">Landscape Dispersal Routing</div>
+                            <div class="legend-row inactive" id="legRowDispersal">
+                                <span class="legend-symbol"><span class="legend-symbol-line" style="background:#c0392b;"></span></span>
+                                <span class="legend-label"><strong>Dispersal Centerline</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Least-cost movement trajectory</span></span>
+                            </div>
+                            <div class="legend-row inactive" id="legRowPinch">
+                                <span class="legend-symbol"><i class="fa-solid fa-triangle-exclamation text-warning" style="font-size:0.78rem;"></i></span>
+                                <span class="legend-label"><strong>Pinch-Point Bottleneck</strong> <span class="text-muted d-block" style="font-size:0.68rem;">Constrained ecological corridor</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2 text-muted small d-flex justify-content-between align-items-center">
+                    <span><i class="fa-solid fa-circle-info me-1"></i>CRS: WGS84 (EPSG:4326) &bull; Geodesic area computations.</span>
+                    <div>
+                        <span id="outlierFilterStatus" class="badge bg-danger me-1 shadow-sm"><i class="fa-solid fa-broom me-1"></i>Geographic Outliers Excluded</span>
+                        <span id="activeDatasetLabel" class="badge bg-success shadow-sm">Active: Royal Bengal Tiger (Panthera tigris)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Scientific Analytics Workbench -->
+            <div class="col-lg-5">
+                <!-- Summary Metrics Ribbon -->
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="metric-card-upgraded card-border-forest text-center">
+                            <div class="metric-label-upgraded">Occurrences</div>
+                            <div id="statOccurrencesCount" class="metric-value-upgraded text-success">2,171</div>
+                            <div class="metric-subtext-upgraded"><i class="fa-solid fa-location-dot me-1"></i>Sampling points</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="metric-card-upgraded card-border-primary text-center">
+                            <div class="metric-label-upgraded">IUCN EOO Area</div>
+                            <div id="statEOO" class="metric-value-upgraded text-primary">19,788 <span class="fs-6 text-muted">km²</span></div>
+                            <div class="metric-subtext-upgraded"><i class="fa-solid fa-draw-polygon me-1"></i>Core 95% MCP</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="metric-card-upgraded card-border-amber text-center">
+                            <div class="metric-label-upgraded">Shannon Entropy</div>
+                            <div id="statShannon" class="metric-value-upgraded text-warning">2.09</div>
+                            <div class="metric-subtext-upgraded"><i class="fa-solid fa-calculator me-1"></i>Alpha diversity H'</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="metric-card-upgraded card-border-danger text-center">
+                            <div class="metric-label-upgraded">In-Situ Protection</div>
+                            <div id="statProtection" class="metric-value-upgraded text-danger">68.4%</div>
+                            <div class="metric-subtext-upgraded"><i class="fa-solid fa-shield-halved me-1"></i>DNPWC overlap</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Tabs -->
+                <div class="analytics-card">
+                    <div class="p-2 border-bottom bg-white">
+                        <ul class="nav nav-pills-scientific" id="analyticsTabs" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active" id="tab-iucn-tab" data-bs-toggle="pill" data-bs-target="#tab-iucn" type="button" role="tab">
+                                    <i class="fa-solid fa-shield-cat me-1"></i>IUCN Range
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="tab-bio-tab" data-bs-toggle="pill" data-bs-target="#tab-bio" type="button" role="tab">
+                                    <i class="fa-solid fa-dna me-1"></i>Diversity & Phenology
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="tab-elevation-tab" data-bs-toggle="pill" data-bs-target="#tab-elevation" type="button" role="tab">
+                                    <i class="fa-solid fa-mountain me-1"></i>Zonation
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="tab-gap-tab" data-bs-toggle="pill" data-bs-target="#tab-gap" type="button" role="tab">
+                                    <i class="fa-solid fa-vector-square me-1"></i>Gap Analysis
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="tab-corridor-tab" data-bs-toggle="pill" data-bs-target="#tab-corridor" type="button" role="tab">
+                                    <i class="fa-solid fa-route me-1"></i>Corridor Router
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="tab-content" id="analyticsTabsContent">
+                            
+                            <!-- TAB 1: IUCN Spatial Assessment -->
+                            <div class="tab-pane fade show active" id="tab-iucn" role="tabpanel">
+                                <h6 class="fw-bold mb-2 text-dark"><i class="fa-solid fa-square-check text-primary me-2"></i>IUCN Red List Criterion B Spatial Metrics</h6>
+                                <p class="text-muted small mb-3">
+                                    Computes the <strong>Extent of Occurrence (EOO)</strong> via the Minimum Convex Polygon (MCP) enclosing all observation records, and the <strong>Area of Occupancy (AOO)</strong> via standardized 2km × 2km grid occupancy.
+                                </p>
+                                
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <button class="btn btn-sm btn-outline-primary fw-semibold" id="btnToggleRangeOverlay" type="button">
+                                        <i class="fa-solid fa-draw-polygon me-1"></i>Show IUCN Range on Map
+                                    </button>
+                                    <span class="small text-muted"><i class="fa-solid fa-layer-group me-1"></i>Core 95% MCP &amp; 2km Grid</span>
+                                </div>
+                                
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Spatial Metric</th>
+                                                <th>Calculated Value</th>
+                                                <th>Criterion B Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="fw-semibold">Extent of Occurrence (EOO)</td>
+                                                <td><span id="iucnEooKm2" class="fw-bold">19,787.53</span> km²</td>
+                                                <td><span id="iucnEooCategory" class="badge status-badge-VU">Vulnerable (VU)</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="fw-semibold">Area of Occupancy (AOO)</td>
+                                                <td><span id="iucnAooKm2" class="fw-bold">44.00</span> km² (<span id="iucnAooCells">11</span> cells)</td>
+                                                <td><span id="iucnAooCategory" class="badge status-badge-EN">Endangered (EN)</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="fw-semibold">Combined Criterion B Evaluation</td>
+                                                <td><span id="iucnCriterionBOverall" class="badge status-badge-VU">Vulnerable (VU)</span></td>
+                                                <td><span id="iucnCriterionBTrigger" class="small text-muted">AOO Criterion B2</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="alert alert-info py-2 small mb-0">
+                                    <strong>IUCN Criterion B Guidelines:</strong> EOO thresholds are CR &lt; 100 km², EN &lt; 5,000 km², VU &lt; 20,000 km². AOO thresholds are CR &lt; 10 km², EN &lt; 500 km², VU &lt; 2,000 km². Combined status reflects highest risk between B1 (EOO) and B2 (AOO).
+                                </div>
+                            </div>
+
+                            <!-- TAB 2: Biodiversity Indices -->
+                            <div class="tab-pane fade" id="tab-bio" role="tabpanel">
+                                <h6 class="fw-bold mb-2 text-dark"><i class="fa-solid fa-calculator text-success me-2"></i>Mathematical Alpha Diversity & Equitability</h6>
+                                <p class="text-muted small mb-2">
+                                    Evaluates assemblage entropy, evenness, true diversity (Hill numbers), and taxonomic richness:
+                                </p>
+                                
+                                <div id="monotypicAlert" class="alert alert-warning py-2 small mb-3 d-none">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span><i class="fa-solid fa-circle-info me-1"></i><strong>Single Taxon Selected (<span class="math-tex" data-latex="S=1"><em>S</em> = 1</span>)</strong>: Alpha-diversity mathematically quantifies multi-taxa community entropy (<span class="math-tex" data-latex="H'=0"><em>H′</em> = 0</span>).</span>
+                                        <button class="btn btn-sm btn-outline-dark" id="btnSwitchToAllCurated" type="button"><i class="fa-solid fa-layer-group me-1"></i>View Community (<span class="math-tex" data-latex="H'=2.09"><em>H′</em> = 2.09</span>)</button>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <div class="p-2 border rounded bg-light">
+                                            <div class="small text-muted fw-bold">Shannon-Wiener (<span class="math-tex" data-latex="H'"><em>H′</em></span>)</div>
+                                            <div class="fs-5 fw-bold text-success" id="bioShannon">2.0925</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;"><span class="math-tex" data-latex="H' = -\sum_{i=1}^S p_i \ln(p_i)"><em>H′</em> = −∑ <em>p<sub>i</sub></em> ln(<em>p<sub>i</sub></em>)</span> <span class="badge bg-light text-secondary border ms-1">Entropy</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 border rounded bg-light">
+                                            <div class="small text-muted fw-bold">Simpson's Diversity (<span class="math-tex" data-latex="1 - D">1 − <em>D</em></span>)</div>
+                                            <div class="fs-5 fw-bold text-primary" id="bioSimpson">0.8671</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;"><span class="math-tex" data-latex="1 - D = 1 - \sum p_i^2">1 − <em>D</em> = 1 − ∑ <em>p<sub>i</sub></em><sup>2</sup></span> · Inv (<span class="math-tex" data-latex="1/D">1/<em>D</em></span>): <span id="bioInvSimpson" class="fw-bold text-dark">7.52</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 border rounded bg-light">
+                                            <div class="small text-muted fw-bold">Pielou's Evenness (<span class="math-tex" data-latex="J'"><em>J′</em></span>)</div>
+                                            <div class="fs-5 fw-bold text-dark" id="bioPielou">0.8726</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;"><span class="math-tex" data-latex="J' = \frac{H'}{\ln(S)}"><em>J′</em> = <em>H′</em> / ln(<em>S</em>)</span> <span class="badge bg-light text-secondary border ms-1">Equitability 0–1</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 border rounded bg-light">
+                                            <div class="small text-muted fw-bold">Species Richness (<span class="math-tex" data-latex="S"><em>S</em></span>) & Chao1</div>
+                                            <div class="fs-5 fw-bold text-dark"><span id="bioRichnessS">11</span> <span class="fs-6 text-muted fw-normal">taxa (Chao1: <span id="bioChao1">11.0</span>)</span></div>
+                                            <div class="text-muted" style="font-size: 0.74rem;">Margalef <span class="math-tex" data-latex="D_{Mg} = \frac{S-1}{\ln(N)}"><em>D<sub>Mg</sub></em> = (<em>S</em>−1)/ln(<em>N</em>)</span>: <span id="bioMargalef" class="fw-bold text-dark">1.30</span> · Menhinick <span class="math-tex" data-latex="D_{Mn} = \frac{S}{\sqrt{N}}"><em>D<sub>Mn</sub></em> = <em>S</em>/√<em>N</em></span>: <span id="bioMenhinick" class="fw-bold text-dark">0.24</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="p-2 border rounded bg-light">
+                                            <div class="small text-muted fw-bold mb-1"><i class="fa-solid fa-shapes me-1 text-info"></i>Hill Numbers (True Diversity / Effective Number of Species):</div>
+                                            <div class="d-flex justify-content-around text-center small">
+                                                <div><strong><span class="math-tex" data-latex="{}^0D">{}^0<em>D</em></span> (Richness):</strong> <span id="hill0" class="text-primary fw-bold">11</span> taxa</div>
+                                                <div><strong><span class="math-tex" data-latex="{}^1D">{}^1<em>D</em></span> (Shannon Effective):</strong> <span id="hill1" class="text-success fw-bold">8.10</span> taxa</div>
+                                                <div><strong><span class="math-tex" data-latex="{}^2D">{}^2<em>D</em></span> (Simpson Effective):</strong> <span id="hill2" class="text-warning fw-bold">7.52</span> taxa</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="p-2 border rounded bg-light">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="small text-muted fw-bold"><i class="fa-solid fa-calendar-days me-1 text-primary"></i>Observation Phenology by Month (Jan – Dec):</span>
+                                                <span class="badge bg-secondary" id="bioPeakMonthBadge">Peak Season: Calculating...</span>
+                                            </div>
+                                            <div class="d-flex gap-1 justify-content-between pt-1 mb-2" id="monthlyPhenologyBars">
+                                                <!-- Populated dynamically with 12 month bars -->
+                                            </div>
+                                            <div class="d-flex justify-content-between text-center pt-1 border-top" style="font-size:0.72rem;">
+                                                <div><span class="badge bg-info text-dark">Winter (Dec-Feb): <span id="seasonWinter">0%</span></span></div>
+                                                <div><span class="badge bg-success">Spring (Mar-May): <span id="seasonSpring">0%</span></span></div>
+                                                <div><span class="badge bg-warning text-dark">Monsoon (Jun-Aug): <span id="seasonMonsoon">0%</span></span></div>
+                                                <div><span class="badge bg-primary">Autumn (Sep-Nov): <span id="seasonAutumn">0%</span></span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="speciesBreakdownTable" class="small text-muted"></div>
+                            </div>
+
+                            <!-- TAB 3: Altitudinal Zonation -->
+                            <div class="tab-pane fade" id="tab-elevation" role="tabpanel">
+                                <h6 class="fw-bold mb-2 text-dark"><i class="fa-solid fa-chart-column text-info me-2"></i>Himalayan Bioclimatic Life-Zones</h6>
+                                <p class="text-muted small mb-2">
+                                    Distribution of species occurrences along Nepal's extreme elevation gradient:
+                                </p>
+                                <div style="height: 180px;" class="mb-3">
+                                    <canvas id="elevationChart"></canvas>
+                                </div>
+                                <div id="elevationStatsBox" class="p-2 bg-light rounded small border">
+                                    <div class="row text-center g-1 mb-1">
+                                        <div class="col-3"><strong>Min:</strong> <span id="elMin">-</span> m</div>
+                                        <div class="col-3"><strong>Mean:</strong> <span id="elMean">-</span> m</div>
+                                        <div class="col-3"><strong>Median:</strong> <span id="elMedian">-</span> m</div>
+                                        <div class="col-3"><strong>Max:</strong> <span id="elMax">-</span> m</div>
+                                    </div>
+                                    <div class="row text-center g-1 pt-1 border-top" style="font-size:0.75rem;">
+                                        <div class="col-4"><strong>IQR:</strong> <span id="elIQR">-</span> m</div>
+                                        <div class="col-4"><strong>Breadth:</strong> <span id="elBreadth">-</span> m</div>
+                                        <div class="col-4"><strong>Dominant:</strong> <span id="elDominant" class="badge bg-primary text-truncate" style="max-width:110px;">-</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 4: Conservation Gap Analysis -->
+                            <div class="tab-pane fade" id="tab-gap" role="tabpanel">
+                                <h6 class="fw-bold mb-2 text-dark"><i class="fa-solid fa-chart-pie text-warning me-2"></i>Protected Area Network Representation</h6>
+                                <p class="text-muted small mb-3">
+                                    Tests spatial intersection between occurrence records and Nepal's gazetted Protected Areas:
+                                </p>
+                                
+                                <div class="progress mb-3" style="height: 24px;">
+                                    <div id="gapProgressBar" class="progress-bar bg-success fw-bold" role="progressbar" style="width: 100%;">
+                                        100% In-situ Protected
+                                    </div>
+                                </div>
+                                <div class="p-2 border rounded bg-light mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold small text-dark">Conservation Status:</span>
+                                        <span class="small text-muted">Protection Deficit (PDI): <span id="gapPDI" class="fw-bold text-danger">0.00</span></span>
+                                    </div>
+                                    <div id="gapAssessmentText" class="small text-muted">Analyzing...</div>
+                                </div>
+                                <div id="gapPABreakdown" class="small text-muted"></div>
+                            </div>
+
+                            <!-- TAB 5: Landscape Connectivity & Pinch-Point Router -->
+                            <div class="tab-pane fade" id="tab-corridor" role="tabpanel">
+                                <h6 class="fw-bold mb-2 text-dark"><i class="fa-solid fa-route text-warning me-2"></i>Landscape Connectivity & Pinch-Point Router</h6>
+                                <p class="text-muted small mb-3">
+                                    Simulate least-cost ecological dispersal corridors (Circuitscape-style) across Nepal and open-border landscapes, identify critical bottlenecks, and validate against GBIF observations:
+                                </p>
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label small text-muted fw-bold mb-1">Source Sanctuary</label>
+                                        <select id="corridorSourceSelect" class="form-select form-select-sm">
+                                            <optgroup label="Nepal Terai Arc">
+                                                <option value="chitwan_np" selected>Chitwan National Park</option>
+                                                <option value="bardia_np">Bardia National Park</option>
+                                                <option value="parsa_np">Parsa National Park</option>
+                                                <option value="banke_np">Banke National Park</option>
+                                                <option value="shuklaphanta_np">Shuklaphanta National Park</option>
+                                                <option value="koshi_tappu_wr">Koshi Tappu Wildlife Reserve</option>
+                                            </optgroup>
+                                            <optgroup label="India Contiguous Reserves">
+                                                <option value="valmiki_tr">Valmiki Tiger Reserve (Bihar, India)</option>
+                                                <option value="pilibhit_tr">Pilibhit Tiger Reserve (UP, India)</option>
+                                                <option value="katarniaghat_wls">Katarniaghat Sanctuary (UP, India)</option>
+                                                <option value="dudhwa_np">Dudhwa National Park (UP, India)</option>
+                                            </optgroup>
+                                            <optgroup label="Himalayan Complex">
+                                                <option value="annapurna_ca">Annapurna Conservation Area</option>
+                                                <option value="langtang_np">Langtang National Park</option>
+                                                <option value="sagarmatha_np">Sagarmatha National Park</option>
+                                                <option value="shey_phoksundo_np">Shey-Phoksundo National Park</option>
+                                                <option value="makalu_barun_np">Makalu-Barun National Park</option>
+                                                <option value="kanchenjunga_ca">Kanchenjunga Conservation Area</option>
+                                                <option value="manaslu_ca">Manaslu Conservation Area</option>
+                                            </optgroup>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small text-muted fw-bold mb-1">Destination Sanctuary</label>
+                                        <select id="corridorTargetSelect" class="form-select form-select-sm">
+                                            <optgroup label="Nepal Terai Arc">
+                                                <option value="bardia_np" selected>Bardia National Park</option>
+                                                <option value="chitwan_np">Chitwan National Park</option>
+                                                <option value="parsa_np">Parsa National Park</option>
+                                                <option value="banke_np">Banke National Park</option>
+                                                <option value="shuklaphanta_np">Shuklaphanta National Park</option>
+                                                <option value="koshi_tappu_wr">Koshi Tappu Wildlife Reserve</option>
+                                            </optgroup>
+                                            <optgroup label="India Contiguous Reserves">
+                                                <option value="valmiki_tr">Valmiki Tiger Reserve (Bihar, India)</option>
+                                                <option value="pilibhit_tr">Pilibhit Tiger Reserve (UP, India)</option>
+                                                <option value="katarniaghat_wls">Katarniaghat Sanctuary (UP, India)</option>
+                                                <option value="dudhwa_np">Dudhwa National Park (UP, India)</option>
+                                            </optgroup>
+                                            <optgroup label="Himalayan Complex">
+                                                <option value="annapurna_ca">Annapurna Conservation Area</option>
+                                                <option value="langtang_np">Langtang National Park</option>
+                                                <option value="sagarmatha_np">Sagarmatha National Park</option>
+                                                <option value="shey_phoksundo_np">Shey-Phoksundo National Park</option>
+                                                <option value="makalu_barun_np">Makalu-Barun National Park</option>
+                                                <option value="kanchenjunga_ca">Kanchenjunga Conservation Area</option>
+                                                <option value="manaslu_ca">Manaslu Conservation Area</option>
+                                            </optgroup>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small text-muted fw-bold mb-1">Ecological Dispersal Guild</label>
+                                    <select id="corridorGuildSelect" class="form-select form-select-sm">
+                                        <option value="terai_carnivore" selected>Lowland Terai Megafauna (Tiger, Elephant, Rhino)</option>
+                                        <option value="alpine_felid">Himalayan Alpine Specialists (Snow Leopard, Blue Sheep)</option>
+                                        <option value="temperate_mammal">Temperate Mountain Mammals (Red Panda, Musk Deer)</option>
+                                    </select>
+                                </div>
+
+                                <div class="d-flex gap-2 mb-3">
+                                    <button class="btn btn-warning btn-sm fw-bold flex-grow-1" id="btnComputeCorridor" type="button">
+                                        <i class="fa-solid fa-bolt me-1"></i>Compute Least-Cost Corridor
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-sm" id="btnClearCorridor" type="button">
+                                        Clear
+                                    </button>
+                                </div>
+
+                                <!-- Corridor Results Ribbon -->
+                                <div id="corridorResultsCard" class="card border-0 bg-light p-2 mb-3 d-none">
+                                    <div class="row g-2 text-center small mb-2">
+                                        <div class="col-4">
+                                            <div class="text-muted" style="font-size:0.72rem;">Path Length</div>
+                                            <div id="corridorDist" class="fw-bold text-dark">-</div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="text-muted" style="font-size:0.72rem;">Resistance Cost</div>
+                                            <div id="corridorCost" class="fw-bold text-danger">-</div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="text-muted" style="font-size:0.72rem;">Permeability</div>
+                                            <div id="corridorPermeability" class="fw-bold text-success">-</div>
+                                        </div>
+                                        <div class="col-6 mt-1">
+                                            <div class="text-muted" style="font-size:0.72rem;">Bottleneck Hazards</div>
+                                            <div class="fw-bold text-danger"><span id="corridorPinchCount">0</span> pinch points</div>
+                                        </div>
+                                        <div class="col-6 mt-1">
+                                            <div class="text-muted" style="font-size:0.72rem;">GBIF Sightings</div>
+                                            <div id="corridorSightings" class="fw-bold text-primary">-</div>
+                                        </div>
+                                    </div>
+                                    <div id="corridorTransboundaryBadge" class="mb-1 text-center"></div>
+                                </div>
+
+                                <!-- Pinch Point Diagnostics List -->
+                                <div id="pinchPointsSection">
+                                    <div class="fw-bold small text-dark mb-1"><i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>Detected Movement Bottlenecks:</div>
+                                    <div id="pinchPointsList" class="small text-muted mb-3">
+                                        Click <strong>Compute Least-Cost Corridor</strong> to detect spatial pinch points.
+                                    </div>
+                                </div>
+
+                                <!-- Optional Buffer Tool Accordion -->
+                                <div class="accordion accordion-flush" id="bufferAccordion">
+                                    <div class="accordion-item border-top">
+                                        <h2 class="accordion-header" id="headingBuffer">
+                                            <button class="accordion-button collapsed py-2 px-0 text-muted small fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBuffer">
+                                                <i class="fa-solid fa-circle-dot text-secondary me-2"></i>Legacy Point Buffer Tool (Turf.js)
+                                            </button>
+                                        </h2>
+                                        <div id="collapseBuffer" class="accordion-collapse collapse" data-bs-parent="#bufferAccordion">
+                                            <div class="accordion-body px-0 pt-2 pb-0">
+                                                <div class="input-group input-group-sm mb-2">
+                                                    <span class="input-group-text"><i class="fa-solid fa-arrows-left-right"></i></span>
+                                                    <input type="number" id="bufferRadiusInput" class="form-control" placeholder="Radius (meters)" value="5000" min="500" step="500">
+                                                    <button class="btn btn-secondary fw-bold" id="btnGenerateBuffer" type="button">Buffer</button>
+                                                    <button class="btn btn-outline-secondary" id="btnClearBuffer" type="button">Clear</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+
     <script>
-        var map = L.map('map').setView([27, 85], 6);
-
-        // Add OpenStreetMap basemap
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(map);
-
-        var occurrencesLayer = L.layerGroup().addTo(map);
-
-        document.getElementById('fetch-gbif-occurrences').addEventListener('click', function() {
-            fetch('/get_occurrences_data/')
-                .then(response => response.json())
-                .then(data => {
-                    console.log('GBIF Data:', data); // Debugging: Log the fetched data
-                    occurrencesLayer.clearLayers();
-                    L.geoJSON(data, {
-                        pointToLayer: function (feature, latlng) {
-                            if (feature.geometry.type === 'Point') {
-                                return L.marker(latlng);
-                            }
-                        },
-                        onEachFeature: function (feature, layer) {
-                            // Add popup for each occurrence
-                            if (feature.geometry.type === 'Point') {
-                                layer.bindPopup(`<b>Occurrence:</b> ${feature.properties.species}`);
-                            }
-                        }
-                    }).addTo(occurrencesLayer);
-                })
-                .catch(error => {
-                    console.error('Error fetching occurrences:', error);
-                });
+        // Map Initialization centered on Nepal
+        const map = L.map('map', {
+            center: [28.25, 84.50],
+            zoom: 7,
+            minZoom: 6,
+            maxZoom: 16
         });
 
-        document.getElementById('fetch-gbif-species').addEventListener('click', function() {
-            fetch('/get_gbif_species_data/')
-                .then(response => response.json())
-                .then(data => {
-                    console.log('GBIF Species Data:', data); // Debugging: Log the fetched data
-                    occurrencesLayer.clearLayers();
-                    L.geoJSON(data, {
-                        pointToLayer: function (feature, latlng) {
-                            if (feature.geometry.type === 'Point') {
-                                return L.marker(latlng);
-                            }
-                        },
-                        onEachFeature: function (feature, layer) {
-                            // Add popup for each species
-                            if (feature.geometry.type === 'Point') {
-                                layer.bindPopup(`<b>Species:</b> ${feature.properties.scientificName}`);
-                            }
-                        }
-                    }).addTo(occurrencesLayer);
-                })
-                .catch(error => {
-                    console.error('Error fetching species data:', error);
-                });
+        // Interactive live coordinate & zoom tracker
+        map.on('mousemove', function(e) {
+            const coordEl = document.getElementById('coordDisplay');
+            if (coordEl) {
+                coordEl.textContent = `Lat: ${e.latlng.lat.toFixed(4)}°N | Lon: ${e.latlng.lng.toFixed(4)}°E | Zoom: ${map.getZoom()}`;
+            }
         });
-
-        document.getElementById('fetch-geoserver-layers').addEventListener('click', function() {
-            fetch('/list_geoserver_layers/')
-                .then(response => response.json())
-                .then(data => {
-                    console.log('GeoServer Layers:', data); // Debugging: Log the fetched data
-                    const geoserverLayersDropdown = document.getElementById('geoserver-layers-dropdown');
-                    const cqlQueryLayerDropdown = document.getElementById('cql-query-layer');
-                    geoserverLayersDropdown.innerHTML = '<option value="">Select GeoServer Layer</option>';
-                    cqlQueryLayerDropdown.innerHTML = '<option value="">Select Layer</option>';
-                    if (data.layers) {
-                        data.layers.layer.forEach(layer => {
-                            const option = document.createElement('option');
-                            option.value = layer.name;
-                            option.textContent = layer.name;
-                            geoserverLayersDropdown.appendChild(option);
-                            cqlQueryLayerDropdown.appendChild(option.cloneNode(true));
-                        });
-                    } else {
-                        geoserverLayersDropdown.innerHTML = '<option>No layers found</option>';
-                        cqlQueryLayerDropdown.innerHTML = '<option>No layers found</option>';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching layers:', error);
-                });
-        });
-
-        document.getElementById('geoserver-layers-dropdown').addEventListener('change', function() {
-            var layerName = this.value;
-            if (layerName) {
-                console.log('Selected GeoServer Layer:', layerName); // Debugging: Log the selected layer name
-                var wmsLayer = L.tileLayer.wms('http://localhost:8080/geoserver/WebGis/wms', {
-                    layers: layerName,
-                    format: 'image/png',
-                    transparent: true,
-                    attribution: 'GeoServer'
-                });
-                occurrencesLayer.clearLayers();
-                wmsLayer.addTo(map); // Add to the main map layer
+        map.on('zoomend', function() {
+            const center = map.getCenter();
+            const coordEl = document.getElementById('coordDisplay');
+            if (coordEl) {
+                coordEl.textContent = `Lat: ${center.lat.toFixed(4)}°N | Lon: ${center.lng.toFixed(4)}°E | Zoom: ${map.getZoom()}`;
             }
         });
 
-        document.getElementById('fetch-postgis-layers').addEventListener('click', function() {
-            fetch('/list_postgis_layers/')
-                .then(response => response.json())
-                .then(data => {
-                    const postgisLayersDropdown = document.getElementById('postgis-layers-dropdown');
-                    const postgisQueryLayerDropdown = document.getElementById('postgis-query-layer');
-                    postgisLayersDropdown.innerHTML = '<option value="">Select PostGIS Layer</option>';
-                    postgisQueryLayerDropdown.innerHTML = '<option value="">Select Layer</option>';
-                    if (data.layers) {
-                        data.layers.forEach(layer => {
-                            const option = document.createElement('option');
-                            option.value = layer;
-                            option.textContent = layer;
-                            postgisLayersDropdown.appendChild(option);
-                            postgisQueryLayerDropdown.appendChild(option.cloneNode(true));
-                        });
-                    } else {
-                        postgisLayersDropdown.innerHTML = '<option>No layers found</option>';
-                        postgisQueryLayerDropdown.innerHTML = '<option>No layers found</option>';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching layers:', error);
-                });
-        });
+        // Spatial range quick presets
+        window.zoomToPreset = function(preset) {
+            document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+            if (window.event && window.event.currentTarget) window.event.currentTarget.classList.add('active');
 
-        document.getElementById('postgis-query-layer').addEventListener('change', function() {
-            var layer = document.getElementById('postgis-query-layer').value;
-            fetch(`/get_postgis_layer_properties/?layer=${layer}`)
-                .then(response => response.json())
-                .then(data => {
-                    const postgisQueryProperty = document.getElementById('postgis-query-property');
-                    postgisQueryProperty.innerHTML = '<option value="">Select Property</option>';
-                    if (data.properties) {
-                        data.properties.forEach(property => {
-                            const option = document.createElement('option');
-                            option.value = property;
-                            option.textContent = property;
-                            postgisQueryProperty.appendChild(option);
-                        });
-                    } else {
-                        postgisQueryProperty.innerHTML = '<option>No properties found</option>';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching properties:', error);
-                });
-        });
-
-        document.getElementById('postgis-query-property').addEventListener('change', function() {
-            var layer = document.getElementById('postgis-query-layer').value;
-            var property = this.value;
-            fetch(`/get_property_values/?layer=${layer}&property=${property}`)
-                .then(response => response.json())
-                .then(data => {
-                    const valueSelect = document.getElementById('postgis-query-value');
-                    valueSelect.innerHTML = '<option value="">Select Value</option>';
-                    if (data.values) {
-                        data.values.forEach(value => {
-                            const option = document.createElement('option');
-                            option.value = value;
-                            option.textContent = value;
-                            valueSelect.appendChild(option);
-                        });
-                    }
-                });
-        });
-
-        document.getElementById('perform-postgis-query').addEventListener('click', function() {
-            var layer = document.getElementById('postgis-query-layer').value;
-            var property = document.getElementById('postgis-query-property').value;
-            var value = document.getElementById('postgis-query-value').value;
-
-            if (!layer || !property || !value) {
-                alert('Please fill in all fields');
-                return;
+            if (preset === 'nepal') {
+                map.fitBounds([[26.347, 80.058], [30.447, 88.201]], { padding: [30, 30] });
+            } else if (preset === 'transboundary') {
+                map.fitBounds([[26.0, 79.8], [30.6, 88.8]], { padding: [30, 30] });
+            } else if (preset === 'terai') {
+                map.fitBounds([[27.0, 80.0], [28.8, 85.5]], { padding: [30, 30] });
+            } else if (preset === 'himalaya') {
+                map.fitBounds([[27.8, 83.5], [30.2, 88.2]], { padding: [30, 30] });
             }
+        };
 
-            fetch(`/spatial_query/?layer=${layer}&property=${property}&value=${value}`)
-                .then(response => response.json())
+        // High quality keyless, watermark-free basemaps
+        const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, USGS, FAO, NPS, NRCAN',
+            maxZoom: 18
+        });
+
+        const osmHot = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles style by <a href="https://www.hotosm.org/" target="_blank">Humanitarian OpenStreetMap Team</a>',
+            maxZoom: 19
+        });
+
+        const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid',
+            maxZoom: 18
+        });
+
+        // Add default basemap (Esri Topo - ideal for Nepal's topography)
+        esriTopo.addTo(map);
+
+        // Map Layers - Clean start: ONLY occurrences layer active by default
+        const protectedAreasLayer = L.layerGroup(); // Unchecked by default
+        const transboundaryLayer = L.layerGroup();  // Unchecked by default
+        const indianDistrictsLayer = L.layerGroup(); // Unchecked by default
+        const indianOccurrencesLayer = L.layerGroup(); // Unchecked by default
+        const occurrencesLayer = L.layerGroup().addTo(map); // Clean Core species occurrences active
+        const outliersLayer = L.layerGroup();
+        const corridorSwathLayer = L.layerGroup();
+        const corridorCenterlineLayer = L.layerGroup();
+        const pinchPointsLayer = L.layerGroup();
+        const eooLayer = L.layerGroup();
+        const aooLayer = L.layerGroup();
+        const bufferLayer = L.layerGroup();
+
+        // Base & Overlay Layer Switcher
+        const baseMaps = {
+            "Topographic Relief (Default)": esriTopo,
+            "OpenStreetMap (HOT)": osmHot,
+            "Satellite Imagery": esriSatellite
+        };
+
+        const overlayMaps = {
+            "Protected Areas (DNPWC)": protectedAreasLayer,
+            "Nepal-India Open Border Corridors": transboundaryLayer,
+            "20 Indian Connected Border Districts": indianDistrictsLayer,
+            "Indian Border Occurrences (GBIF)": indianOccurrencesLayer,
+            "Species Occurrences (Clean Core)": occurrencesLayer,
+            "Excluded Geographic Outliers": outliersLayer,
+            "Corridor Dispersal Swath": corridorSwathLayer,
+            "Corridor Centerline Path": corridorCenterlineLayer,
+            "Pinch-Point Bottlenecks": pinchPointsLayer,
+            "IUCN EOO": eooLayer,
+            "IUCN AOO": aooLayer,
+            "Buffer Corridor": bufferLayer
+        };
+
+        const layerControl = L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
+
+        // Chart.js instance for altitudinal distribution
+        let elevationChartInstance = null;
+
+        // Fetch Nepal-India Transboundary Corridors & Contiguous Reserves
+        function loadTransboundaryCorridors() {
+            fetch('/api/transboundary_corridors/')
+                .then(res => res.json())
                 .then(data => {
-                    console.log('PostGIS Query Data:', data);
-                    
-                    // Clear all layers before adding the new layer
-                    map.eachLayer(function (layer) {
-                        if (layer instanceof L.GeoJSON || layer instanceof L.Marker) {
-                            map.removeLayer(layer);
+                    transboundaryLayer.clearLayers();
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            const isCorridor = feature.properties.corridor_type;
+                            if (isCorridor) {
+                                return {
+                                    color: feature.properties.color || '#f39c12',
+                                    weight: 2.5,
+                                    dashArray: '6, 6',
+                                    fillColor: feature.properties.color || '#f39c12',
+                                    fillOpacity: 0.35
+                                };
+                            } else {
+                                return {
+                                    color: feature.properties.color || '#e67e22',
+                                    weight: 2,
+                                    fillColor: feature.properties.color || '#e67e22',
+                                    fillOpacity: 0.25
+                                };
+                            }
+                        },
+                        onEachFeature: function(feature, layer) {
+                            const p = feature.properties;
+                            if (p.corridor_type) {
+                                layer.bindPopup(`
+                                    <div style="min-width:240px;">
+                                        <span class="badge bg-danger mb-1"><i class="fa-solid fa-route me-1"></i>Open-Border Dispersal Corridor</span>
+                                        <h6 class="fw-bold mb-1 text-dark">${p.name}</h6>
+                                        <div class="small mb-1"><strong>Connects:</strong> ${p.connects}</div>
+                                        <div class="small mb-1"><strong>Type:</strong> ${p.corridor_type} · <strong>Length:</strong> ${p.length_km} km</div>
+                                        <div class="small mb-1"><strong>Status:</strong> <span class="text-success fw-bold">${p.conservation_status}</span></div>
+                                        <div class="small mb-1 text-danger"><strong>Threats:</strong> ${p.threats}</div>
+                                        <div class="small"><strong>Target Megafauna:</strong> ${(p.target_megafauna || []).join(', ')}</div>
+                                    </div>
+                                `);
+                            } else {
+                                layer.bindPopup(`
+                                    <div style="min-width:230px;">
+                                        <span class="badge bg-warning text-dark mb-1"><i class="fa-solid fa-flag me-1"></i>Contiguous Protected Area across Open Border</span>
+                                        <h6 class="fw-bold mb-1 text-danger">${p.name}</h6>
+                                        <div class="small mb-1"><strong>Jurisdiction:</strong> ${p.country}</div>
+                                        <div class="small mb-1"><strong>Contiguous to:</strong> ${p.contiguous_to_nepal}</div>
+                                        <div class="small mb-1"><strong>Area:</strong> ${p.area_km2} km² · <strong>Category:</strong> ${p.iucn_category}</div>
+                                        <div class="small text-muted mb-1"><strong>Border Role:</strong> ${p.border_significance}</div>
+                                        <div class="small"><strong>Key Species:</strong> <em>${(p.key_species || []).join(', ')}</em></div>
+                                    </div>
+                                `);
+                            }
                         }
-                    });
-                    
+                    }).addTo(transboundaryLayer);
+                })
+                .catch(err => console.error('Error loading transboundary corridors:', err));
+        }
+
+        // Fetch Protected Areas Network on startup
+        function loadProtectedAreas() {
+            fetch('/api/protected_areas/')
+                .then(res => res.json())
+                .then(data => {
+                    protectedAreasLayer.clearLayers();
                     L.geoJSON(data, {
                         style: function(feature) {
                             return {
-                                color: '#3388ff',
+                                color: feature.properties.color || '#27ae60',
                                 weight: 2,
-                                opacity: 1,
-                                fillColor: '#3388ff',
-                                fillOpacity: 0.2
+                                fillColor: feature.properties.color || '#27ae60',
+                                fillOpacity: 0.25
                             };
                         },
                         onEachFeature: function(feature, layer) {
-                            if (feature.properties) {
-                                let popupContent = '<div>';
-                                for (let key in feature.properties) {
-                                    popupContent += `<b>${key}:</b> ${feature.properties[key]}<br>`;
-                                }
-                                popupContent += '</div>';
-                                layer.bindPopup(popupContent);
-                            }
+                            const p = feature.properties;
+                            layer.bindPopup(`
+                                <div style="min-width:200px;">
+                                    <h6 class="fw-bold mb-1 text-success">${p.name}</h6>
+                                    <div class="small mb-1"><strong>Designation:</strong> ${p.designation}</div>
+                                    <div class="small mb-1"><strong>IUCN Category:</strong> ${p.iucn_category}</div>
+                                    <div class="small mb-1"><strong>Area:</strong> ${p.area_km2} km² · <strong>Est:</strong> ${p.est_year}</div>
+                                    <div class="small mb-1"><strong>Elevation:</strong> ${p.elevation_range_m}</div>
+                                    <div class="small"><strong>Key Species:</strong> <em>${(p.key_species || []).join(', ')}</em></div>
+                                </div>
+                            `);
                         }
-                    }).addTo(map); // Add to the main map layer
-
-                    // Fit map to the query results
-                    if (data.features && data.features.length > 0) {
-                        let bounds = L.geoJSON(data).getBounds();
-                        map.fitBounds(bounds);
-                    }
+                    }).addTo(protectedAreasLayer);
                 })
-                .catch(error => {
-                    console.error('Error performing PostGIS query:', error);
-                });
-        });
+                .catch(err => console.error('Error loading protected areas:', err));
+        }
 
-        document.getElementById('perform-cql-query').addEventListener('click', function() {
-            var layer = document.getElementById('cql-query-layer').value;
-            var property = document.getElementById('cql-query-property').value;
-            var value = document.getElementById('cql-query-value').value;
-
-            if (!layer || !property || !value) {
-                alert('Please fill in all fields');
-                return;
-            }
-
-            fetch(`/geoserver_ccq/?layer=${layer}&property=${property}&value=${value}`)
-                .then(response => response.json())
+        // Fetch All 20 Indian Connected Border Districts
+        function loadIndianBorderDistricts() {
+            fetch('/api/indian_border_districts/')
+                .then(res => res.json())
                 .then(data => {
-                    console.log('CQL Query Data:', data);
-                    
-                    // Clear all layers before adding the new layer
-                    map.eachLayer(function (layer) {
-                        if (layer instanceof L.GeoJSON || layer instanceof L.Marker) {
-                            map.removeLayer(layer);
-                        }
-                    });
-                    
+                    indianDistrictsLayer.clearLayers();
                     L.geoJSON(data, {
                         style: function(feature) {
+                            const color = feature.properties.color || '#34495e';
                             return {
-                                color: '#ff7800',
+                                color: color,
                                 weight: 2,
-                                opacity: 0.65
+                                dashArray: '4, 4',
+                                fillColor: color,
+                                fillOpacity: 0.12
                             };
                         },
                         onEachFeature: function(feature, layer) {
-                            if (feature.properties) {
-                                let popupContent = '<div>';
-                                for (let key in feature.properties) {
-                                    popupContent += `<b>${key}:</b> ${feature.properties[key]}<br>`;
-                                }
-                                popupContent += '</div>';
-                                layer.bindPopup(popupContent);
-                            }
+                            const p = feature.properties;
+                            const connected = Array.isArray(p.connected_nepal_districts) ? p.connected_nepal_districts.join(', ') : p.connected_nepal_districts;
+                            const wildlife = Array.isArray(p.key_wildlife) ? p.key_wildlife.join(', ') : p.key_wildlife;
+                            layer.bindPopup(`
+                                <div style="min-width:260px;">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="badge bg-primary"><i class="fa-solid fa-flag me-1"></i>Indian Border District</span>
+                                        <span class="badge bg-secondary">${p.state}</span>
+                                    </div>
+                                    <h6 class="fw-bold mb-1 text-dark">${p.name} District</h6>
+                                    <div class="small mb-1"><strong>Connected Nepal:</strong> <span class="text-success fw-bold">${connected}</span></div>
+                                    <div class="small mb-1"><strong>Border Hydrology:</strong> ${p.border_river || 'Shared Transboundary Basin'}</div>
+                                    ${p.protected_areas ? `<div class="small mb-1 text-danger"><strong>Reserve / Sanctuary:</strong> ${p.protected_areas}</div>` : ''}
+                                    <div class="small mb-1"><strong>Ecosystem:</strong> ${p.key_ecosystem || 'Terai / Sub-Himalayan'}</div>
+                                    <div class="small mb-2"><strong>Shared Wildlife:</strong> <em>${wildlife}</em></div>
+                                    <button class="btn btn-sm btn-outline-primary w-100 fw-bold" onclick="selectDistrictFromMap('${p.name}')">
+                                        <i class="fa-solid fa-filter me-1"></i>Filter Occurrences to ${p.name}
+                                    </button>
+                                </div>
+                            `);
                         }
-                    }).addTo(map); // Add to the main map layer
-
-                    // Fit map to the query results
-                    if (data.features && data.features.length > 0) {
-                        let bounds = L.geoJSON(data).getBounds();
-                        map.fitBounds(bounds);
-                    }
+                    }).addTo(indianDistrictsLayer);
                 })
-                .catch(error => {
-                    console.error('Error performing CQL query:', error);
-                });
-        });
+                .catch(err => console.error('Error loading Indian border districts:', err));
+        }
 
-        document.getElementById('create-buffer').addEventListener('click', function() {
-            var diameter = document.getElementById('buffer-diameter').value;
-            if (!diameter) {
-                alert('Please enter a buffer diameter.');
+        // Global helper for popup button
+        window.selectDistrictFromMap = function(districtName) {
+            const selectEl = document.getElementById('indianDistrictSelect');
+            if (selectEl) {
+                selectEl.value = districtName;
+                handleIndianDistrictFilter(districtName);
+            }
+        };
+
+        // Filter occurrences to a specific Indian border district
+        function handleIndianDistrictFilter(districtName) {
+            if (!districtName) {
+                indianOccurrencesLayer.clearLayers();
+                const currentSpecies = document.getElementById('speciesSelect').value;
+                loadSpeciesData(currentSpecies);
                 return;
             }
 
-            fetch('/get_occurrences_data/')
-                .then(response => response.json())
-                .then(data => {
-                    console.log('GBIF Data for Buffering:', data); // Debugging: Log the fetched data
+            const url = `/api/indian_border_occurrences/?district=${encodeURIComponent(districtName)}`;
+            fetch(url)
+                .then(res => res.json())
+                .then(geojson => {
+                    indianOccurrencesLayer.clearLayers();
                     occurrencesLayer.clearLayers();
-                    L.geoJSON(data, {
-                        pointToLayer: function (feature, latlng) {
-                            if (feature.geometry.type === 'Point') {
-                                return L.marker(latlng);
-                            }
-                        },
-                        onEachFeature: function (feature, layer) {
-                            // Add popup for each occurrence
-                            if (feature.geometry.type === 'Point') {
-                                layer.bindPopup(`<b>Occurrence:</b> ${feature.properties.species}`);
-                            }
+                    bufferLayer.clearLayers();
 
-                            // Create buffer around each occurrence
-                            if (feature.geometry.type === 'Point') {
-                                var buffered = turf.buffer(layer.toGeoJSON(), diameter, { units: 'meters' });
-                                L.geoJSON(buffered, {
-                                    style: {
-                                        color: 'red',
-                                        weight: 2,
-                                        opacity: 0.6,
-                                        fillOpacity: 0.2
+                    const points = [];
+                    const speciesNames = [];
+                    const elevations = [];
+                    const months = [];
+
+                    if (geojson.features && geojson.features.length > 0) {
+                        L.geoJSON(geojson, {
+                            pointToLayer: function(feature, latlng) {
+                                return L.circleMarker(latlng, {
+                                    radius: 6.5,
+                                    fillColor: '#e67e22',
+                                    color: '#b95c00',
+                                    weight: 2,
+                                    opacity: 1,
+                                    fillOpacity: 0.85
+                                });
+                            },
+                            onEachFeature: function(feature, layer) {
+                                const p = feature.properties;
+                                const coords = feature.geometry.coordinates;
+                                points.push([coords[0], coords[1]]);
+                                speciesNames.push(p.species || p.scientificName || p.scientific_name || 'Taxon');
+                                if (p.elevation) elevations.push(parseFloat(p.elevation));
+                                if (p.month) months.push(p.month);
+
+                                layer.bindPopup(`
+                                    <div style="min-width:220px;">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="badge bg-warning text-dark"><i class="fa-solid fa-flag me-1"></i>India Connected Record</span>
+                                            <span class="badge bg-light text-dark border">${districtName}</span>
+                                        </div>
+                                        <h6 class="fw-bold mb-1 text-danger">${p.common_name || p.species || p.scientificName}</h6>
+                                        <div class="small text-muted mb-1"><em>${p.scientificName || p.scientific_name || p.species}</em></div>
+                                        <div class="small mb-1"><strong>Jurisdiction:</strong> ${p.country || 'India'}</div>
+                                        <div class="small mb-1"><strong>District:</strong> ${p.indian_district || districtName}</div>
+                                        <div class="small mb-1"><strong>Elevation:</strong> ${p.elevation || 'N/A'} m</div>
+                                        <div class="small mb-1"><strong>Year:</strong> ${p.year || 'N/A'} · <strong>Basis:</strong> ${p.basisOfRecord || 'Observation'}</div>
+                                        <div class="small"><strong>Coordinates:</strong> ${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E</div>
+                                    </div>
+                                `);
+                            }
+                        }).addTo(indianOccurrencesLayer);
+
+                        document.getElementById('activeDatasetLabel').textContent = `Indian District: ${districtName} (${geojson.features.length} GBIF records)`;
+                        document.getElementById('statOccurrencesCount').textContent = geojson.features.length;
+
+                        const bounds = L.geoJSON(geojson).getBounds();
+                        if (bounds.isValid()) {
+                            map.fitBounds(bounds, { padding: [50, 50] });
+                        }
+
+                        // Run analyses for the selected district's species assemblage
+                        runEooAooAnalysis(null, points);
+                        runBiodiversityAnalysis(speciesNames, months);
+                        runElevationZonationAnalysis(null, elevations);
+                        runGapAnalysis(null, geojson.features);
+                    } else {
+                        alert(`No records found for district: ${districtName}`);
+                    }
+                })
+                .catch(err => console.error('Error fetching district occurrences:', err));
+        }
+
+        // Load Species Occurrences and calculate all scientific metrics
+        function loadSpeciesData(speciesKey) {
+            const isFilterOutliers = document.getElementById('toggleFilterOutliers') ? document.getElementById('toggleFilterOutliers').checked : true;
+            const baseUrl = speciesKey ? `/api/species_occurrences/?species_key=${speciesKey}` : '/get_occurrences_data/';
+            const url = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}remove_outliers=${isFilterOutliers}`;
+            
+            fetch(url)
+                .then(res => res.json())
+                .then(geojson => {
+                    occurrencesLayer.clearLayers();
+                    outliersLayer.clearLayers();
+                    bufferLayer.clearLayers();
+
+                    const points = [];
+                    const speciesNames = [];
+                    const elevations = [];
+                    const months = [];
+
+                    if (geojson.features && geojson.features.length > 0) {
+                        L.geoJSON(geojson, {
+                            pointToLayer: function(feature, latlng) {
+                                const isIndia = feature.properties.is_transboundary || (feature.properties.country && feature.properties.country.includes('India'));
+                                return L.circleMarker(latlng, {
+                                    radius: isIndia ? 7 : 6,
+                                    fillColor: isIndia ? '#e67e22' : '#e74c3c',
+                                    color: isIndia ? '#b95c00' : '#c0392b',
+                                    weight: isIndia ? 2.5 : 1.5,
+                                    opacity: 1,
+                                    fillOpacity: 0.9
+                                });
+                            },
+                            onEachFeature: function(feature, layer) {
+                                const p = feature.properties;
+                                const coords = feature.geometry.coordinates;
+                                points.push([coords[0], coords[1]]);
+                                
+                                const spName = p.scientific_name || p.scientificName || p.species || 'Taxon';
+                                speciesNames.push(spName);
+                                
+                                if (p.elevation_m || p.elevation) {
+                                    elevations.push(parseFloat(p.elevation_m || p.elevation));
+                                }
+                                if (p.month) {
+                                    months.push(p.month);
+                                }
+
+                                const isIndia = p.is_transboundary || (p.country && p.country.includes('India'));
+                                const badge = isIndia 
+                                    ? '<span class="badge bg-warning text-dark mb-1"><i class="fa-solid fa-flag me-1"></i>India Connected Border Zone</span>' 
+                                    : '<span class="badge bg-success mb-1"><i class="fa-solid fa-mountain me-1"></i>Nepal Record (Core)</span>';
+
+                                layer.bindPopup(`
+                                    <div>
+                                        ${badge}
+                                        <h6 class="fw-bold mb-1 ${isIndia ? 'text-warning' : 'text-danger'}">${p.common_name || spName}</h6>
+                                        <div class="small text-muted mb-1"><em>${spName}</em></div>
+                                        <div class="small mb-1"><strong>Jurisdiction:</strong> ${p.country || 'Nepal'}</div>
+                                        ${p.border_sector ? `<div class="small mb-1 text-primary"><strong>Corridor Sector:</strong> ${p.border_sector}</div>` : ''}
+                                        <div class="small mb-1"><strong>Elevation:</strong> ${p.elevation_m || p.elevation || 'N/A'} m</div>
+                                        <div class="small mb-1"><strong>Year:</strong> ${p.year || 'N/A'}</div>
+                                        <div class="small"><strong>Coordinates:</strong> ${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E</div>
+                                    </div>
+                                `);
+                            }
+                        }).addTo(occurrencesLayer);
+
+                        document.getElementById('statOccurrencesCount').textContent = geojson.features.length;
+
+                        // Zoom to occurrences extent
+                        const bounds = L.geoJSON(geojson).getBounds();
+                        if (bounds.isValid()) {
+                            map.fitBounds(bounds, { padding: [40, 40] });
+                        }
+                    }
+
+                    // Render Outliers if present
+                    const outliers = geojson.outlier_features || [];
+                    const outlierStatusEl = document.getElementById('outlierFilterStatus');
+                    if (outlierStatusEl) {
+                        if (isFilterOutliers && outliers.length > 0) {
+                            outlierStatusEl.className = 'badge bg-danger me-1';
+                            outlierStatusEl.innerHTML = `<i class="fa-solid fa-location-crosshairs me-1"></i>Geographic Outliers Excluded: ${outliers.length} (${geojson.features.length} Core)`;
+                        } else {
+                            outlierStatusEl.className = 'badge bg-secondary me-1';
+                            outlierStatusEl.innerHTML = `<i class="fa-solid fa-layer-group me-1"></i>Clean Core Dataset (${geojson.features.length} points)`;
+                        }
+                    }
+
+                    if (outliers.length > 0) {
+                        outliers.forEach(of => {
+                            const p = of.properties || {};
+                            const coords = of.geometry.coordinates;
+                            L.circleMarker([coords[1], coords[0]], {
+                                radius: 5.5,
+                                fillColor: '#7f8c8d',
+                                color: '#2c3e50',
+                                weight: 1.5,
+                                dashArray: '2, 2',
+                                fillOpacity: 0.65
+                            }).bindPopup(`
+                                <div style="min-width:220px;">
+                                    <span class="badge bg-danger mb-1"><i class="fa-solid fa-ban me-1"></i>Excluded Geographic Outlier</span>
+                                    <h6 class="fw-bold mb-1 text-secondary">${p.common_name || p.species || 'Taxon'}</h6>
+                                    <div class="small text-danger mb-1"><strong>Exclusion Reason:</strong> ${p.outlier_reason || 'Statistical peripheral deviation'}</div>
+                                    <div class="small mb-1"><strong>Coordinates:</strong> ${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E</div>
+                                    <div class="small"><strong>Elevation:</strong> ${p.elevation_m || p.elevation || 'N/A'} m</div>
+                                </div>
+                            `).addTo(outliersLayer);
+                        });
+                    }
+
+                    // Run Scientific Analyses
+                    runEooAooAnalysis(speciesKey, points, isFilterOutliers);
+                    runBiodiversityAnalysis(speciesNames, months);
+                    runElevationZonationAnalysis(speciesKey, elevations, isFilterOutliers);
+                    runGapAnalysis(speciesKey, geojson.features);
+                })
+                .catch(err => console.error('Error fetching occurrences:', err));
+        }
+
+        // Run IUCN Extent of Occurrence (EOO) & Area of Occupancy (AOO)
+        function runEooAooAnalysis(speciesKey, points, removeOutliers = true) {
+            let fetchUrl = speciesKey 
+                ? `/api/eoo_aoo/?species_key=${speciesKey}&remove_outliers=${removeOutliers}` 
+                : `/api/eoo_aoo/?remove_outliers=${removeOutliers}`;
+            let fetchOptions = {};
+            
+            if (!speciesKey && points.length > 0) {
+                fetchOptions = {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ points: points, remove_outliers: removeOutliers })
+                };
+            }
+
+            fetch(fetchUrl, fetchOptions)
+                .then(res => res.json())
+                .then(data => {
+                    eooLayer.clearLayers();
+                    aooLayer.clearLayers();
+
+                    document.getElementById('iucnEooKm2').textContent = (data.eoo_km2 || 0).toLocaleString();
+                    document.getElementById('statEOO').innerHTML = `${(data.eoo_km2 || 0).toLocaleString()} <span class="small fs-6">km²</span>`;
+                    document.getElementById('iucnAooKm2').textContent = (data.aoo_km2 || 0).toLocaleString();
+                    document.getElementById('iucnAooCells').textContent = data.occupied_2km_cells || 0;
+
+                    // Update category badges
+                    const eooBadge = document.getElementById('iucnEooCategory');
+                    eooBadge.textContent = data.iucn_eoo_category || 'N/A';
+                    eooBadge.className = 'badge ' + getStatusBadgeClass(data.iucn_eoo_category);
+
+                    const aooBadge = document.getElementById('iucnAooCategory');
+                    aooBadge.textContent = data.iucn_aoo_category || 'N/A';
+                    aooBadge.className = 'badge ' + getStatusBadgeClass(data.iucn_aoo_category);
+
+                    const overallBadge = document.getElementById('iucnCriterionBOverall');
+                    if (overallBadge) {
+                        overallBadge.textContent = data.iucn_criterion_b_overall || data.iucn_eoo_category || 'N/A';
+                        overallBadge.className = 'badge ' + getStatusBadgeClass(data.iucn_criterion_b_overall || data.iucn_eoo_category);
+                    }
+                    const triggerEl = document.getElementById('iucnCriterionBTrigger');
+                    if (triggerEl) {
+                        triggerEl.textContent = (data.iucn_trigger_criteria || []).join(' & ') || 'Range Parameters';
+                    }
+
+                    // Render EOO Polygon on Map
+                    if (data.eoo_geojson && document.getElementById('toggleEOO').checked) {
+                        L.geoJSON(data.eoo_geojson, {
+                            style: {
+                                color: '#d35400',
+                                dashArray: '6, 6',
+                                weight: 2.5,
+                                fillColor: '#e67e22',
+                                fillOpacity: 0.18
+                            }
+                        }).bindPopup(`<b>IUCN Extent of Occurrence (EOO):</b> ${data.eoo_km2} km² ${data.outliers_removed ? `<br><span class="text-danger small">(${data.outliers_removed} peripheral outliers excluded - Core 95% MCP)</span>` : ''}`).addTo(eooLayer);
+                    }
+
+                    // Render AOO Grid Cells on Map
+                    if (data.aoo_grid_geojson && document.getElementById('toggleAOO').checked) {
+                        L.geoJSON(data.aoo_grid_geojson, {
+                            style: {
+                                color: '#2980b9',
+                                weight: 1,
+                                fillColor: '#3498db',
+                                fillOpacity: 0.25
+                            }
+                        }).bindPopup(`<b>IUCN Area of Occupancy (AOO) Cell:</b> 2km × 2km (4 km²)`).addTo(aooLayer);
+                    }
+                })
+                .catch(err => console.error('Error running EOO/AOO:', err));
+        }
+
+        // Helper function for IUCN Red List Badge Colors
+        function getStatusBadgeClass(status) {
+            if (!status) return 'bg-secondary';
+            if (status.includes('Critically')) return 'status-badge-CR';
+            if (status.includes('Endangered')) return 'status-badge-EN';
+            if (status.includes('Vulnerable')) return 'status-badge-VU';
+            if (status.includes('Least Concern')) return 'status-badge-LC';
+            if (status.includes('Near')) return 'status-badge-NT';
+            return 'bg-secondary';
+        }
+
+        // KaTeX Math Formula Typesetting Helper
+        function renderAllMath() {
+            if (typeof katex !== 'undefined' && typeof katex.render === 'function') {
+                const mathEls = document.querySelectorAll('.math-tex[data-latex]');
+                mathEls.forEach(el => {
+                    const latex = el.getAttribute('data-latex');
+                    if (latex) {
+                        try {
+                            katex.render(latex, el, {
+                                throwOnError: false,
+                                displayMode: false
+                            });
+                        } catch (e) {
+                            console.warn('KaTeX render error on:', latex, e);
+                        }
+                    }
+                });
+            } else if (typeof renderMathInElement === 'function') {
+                try {
+                    renderMathInElement(document.getElementById('tab-bio') || document.body, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false},
+                            {left: '\\(', right: '\\)', display: false},
+                            {left: '\\[', right: '\\]', display: true}
+                        ],
+                        ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+                        throwOnError: false
+                    });
+                } catch (e) {
+                    console.warn('renderMathInElement warning:', e);
+                }
+            }
+        }
+
+        // Run Mathematical Biodiversity Indices & Monthly Phenology
+        function runBiodiversityAnalysis(speciesNames, monthsList = []) {
+            const payload = { species_list: speciesNames };
+            if (monthsList && monthsList.length > 0) {
+                payload.months_list = monthsList;
+            }
+            const fetchOptions = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+
+            fetch('/api/biodiversity_indices/', fetchOptions)
+                .then(res => res.json())
+                .then(data => {
+                    const isMono = data.is_monotypic;
+                    const shannonVal = data.shannon_index !== undefined ? data.shannon_index : 0.0;
+                    
+                    // Stat Ribbon Shannon Card
+                    if (isMono) {
+                        document.getElementById('statShannon').innerHTML = `0.00 <span class="small fs-6 text-muted">(S=1)</span>`;
+                    } else {
+                        document.getElementById('statShannon').textContent = shannonVal.toFixed(2);
+                    }
+
+                    // Tab 2 Metrics
+                    document.getElementById('bioShannon').textContent = shannonVal.toFixed(4);
+                    document.getElementById('bioSimpson').textContent = data.simpson_index.toFixed(4);
+                    if (document.getElementById('bioInvSimpson')) {
+                        document.getElementById('bioInvSimpson').textContent = (data.inverse_simpson || 1.0).toFixed(2);
+                    }
+                    document.getElementById('bioPielou').textContent = data.pielou_evenness_display || (data.pielou_evenness !== null ? data.pielou_evenness.toFixed(4) : 'N/A');
+                    if (document.getElementById('bioRichnessS')) {
+                        document.getElementById('bioRichnessS').textContent = data.species_richness;
+                    }
+                    if (document.getElementById('bioChao1')) {
+                        document.getElementById('bioChao1').textContent = data.chao1_richness ? data.chao1_richness.toFixed(1) : data.species_richness;
+                    }
+                    document.getElementById('bioMargalef').textContent = data.margalef_richness.toFixed(2);
+                    if (document.getElementById('bioMenhinick')) {
+                        document.getElementById('bioMenhinick').textContent = (data.menhinick_richness || 0.0).toFixed(2);
+                    }
+
+                    // Hill Numbers
+                    const hill = data.hill_numbers || {};
+                    if (document.getElementById('hill0')) document.getElementById('hill0').textContent = hill.hill_0 !== undefined ? hill.hill_0 : data.species_richness;
+                    if (document.getElementById('hill1')) document.getElementById('hill1').textContent = hill.hill_1 !== undefined ? hill.hill_1.toFixed(2) : '1.00';
+                    if (document.getElementById('hill2')) document.getElementById('hill2').textContent = hill.hill_2 !== undefined ? hill.hill_2.toFixed(2) : '1.00';
+
+                    // Monotypic Alert Box
+                    const monoAlert = document.getElementById('monotypicAlert');
+                    if (monoAlert) {
+                        if (isMono) {
+                            monoAlert.classList.remove('d-none');
+                            const btnSwitch = document.getElementById('btnSwitchToAllCurated');
+                            if (btnSwitch) {
+                                btnSwitch.onclick = function() {
+                                    document.getElementById('speciesSelect').value = 'all_curated';
+                                    document.getElementById('activeDatasetLabel').textContent = 'Active: All Curated Species (11 Taxa Multi-Species Assemblage)';
+                                    loadSpeciesData('all_curated');
+                                };
+                            }
+                        } else {
+                            monoAlert.classList.add('d-none');
+                        }
+                    }
+
+                    // Breakdown Table
+                    let html = '<div class="fw-bold mb-1">Taxonomic Assemblage Representation:</div><ul class="list-group list-group-flush">';
+                    (data.species_breakdown || []).slice(0, 8).forEach(item => {
+                        html += `
+                            <li class="list-group-item d-flex justify-content-between align-items-center p-1">
+                                <span><em>${item.species}</em></span>
+                                <span class="badge bg-light text-dark">${item.count} rec (${(item.relative_abundance * 100).toFixed(1)}%)</span>
+                            </li>
+                        `;
+                    });
+                    html += '</ul>';
+                    document.getElementById('speciesBreakdownTable').innerHTML = html;
+
+                    // Monthly Phenology Distribution & Himalayan Seasons
+                    if (data.monthly_phenology) {
+                        const phen = data.monthly_phenology;
+                        const mDist = phen.monthly_distribution || {};
+                        const mPct = phen.monthly_percentages || {};
+                        const monthKeys = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                        
+                        let maxPct = 0;
+                        monthKeys.forEach(m => {
+                            if ((mPct[m] || 0) > maxPct) maxPct = mPct[m];
+                        });
+                        if (maxPct <= 0) maxPct = 1;
+
+                        let barsHtml = '';
+                        monthKeys.forEach(m => {
+                            const count = mDist[m] || 0;
+                            const pct = mPct[m] || 0;
+                            const heightPct = Math.max(count > 0 ? 12 : 4, Math.round((pct / maxPct) * 100));
+                            const isPeak = phen.peak_month && phen.peak_month.startsWith(m);
+                            const barColor = isPeak ? 'linear-gradient(180deg, #e67e22 0%, #d35400 100%)' : 'linear-gradient(180deg, #10b981 0%, #059669 100%)';
+                            
+                            barsHtml += `
+                                <div class="month-bar-col" title="${m}: ${count} observations (${pct}%)">
+                                    <div class="month-count">${count}</div>
+                                    <div class="month-bar-track">
+                                        <div class="month-bar-fill" style="height:${heightPct}%; background:${barColor};"></div>
+                                    </div>
+                                    <div class="month-label ${isPeak ? 'text-warning fw-bold' : ''}">${m}</div>
+                                </div>
+                            `;
+                        });
+                        const barsContainer = document.getElementById('monthlyPhenologyBars');
+                        if (barsContainer) barsContainer.innerHTML = barsHtml;
+
+                        // Update Peak Season Badge
+                        const peakBadge = document.getElementById('bioPeakMonthBadge');
+                        if (peakBadge) {
+                            peakBadge.textContent = `Peak Season: ${phen.peak_month || 'N/A'}`;
+                            peakBadge.className = 'badge bg-warning text-dark';
+                        }
+
+                        // Update Himalayan Seasonal Breakdown Badges
+                        const sPct = phen.seasons_percentages || {};
+                        if (document.getElementById('seasonWinter')) {
+                            document.getElementById('seasonWinter').textContent = `${sPct['Winter (Dec-Feb)'] !== undefined ? sPct['Winter (Dec-Feb)'] : 0}%`;
+                        }
+                        if (document.getElementById('seasonSpring')) {
+                            document.getElementById('seasonSpring').textContent = `${sPct['Pre-Monsoon / Spring (Mar-May)'] !== undefined ? sPct['Pre-Monsoon / Spring (Mar-May)'] : 0}%`;
+                        }
+                        if (document.getElementById('seasonMonsoon')) {
+                            document.getElementById('seasonMonsoon').textContent = `${sPct['Monsoon (Jun-Aug)'] !== undefined ? sPct['Monsoon (Jun-Aug)'] : 0}%`;
+                        }
+                        if (document.getElementById('seasonAutumn')) {
+                            document.getElementById('seasonAutumn').textContent = `${sPct['Post-Monsoon / Autumn (Sep-Nov)'] !== undefined ? sPct['Post-Monsoon / Autumn (Sep-Nov)'] : 0}%`;
+                        }
+                    }
+
+                    // Render Mathematical Typography
+                    renderAllMath();
+                })
+                .catch(err => console.error('Error in biodiversity analysis:', err));
+        }
+
+        // Run Altitudinal Zonation Analysis
+        function runElevationZonationAnalysis(speciesKey, elevations, removeOutliers = true) {
+            let fetchUrl = speciesKey 
+                ? `/api/altitudinal_zonation/?species_key=${speciesKey}&remove_outliers=${removeOutliers}` 
+                : `/api/altitudinal_zonation/?remove_outliers=${removeOutliers}`;
+            let fetchOptions = {};
+
+            if (!speciesKey && elevations.length > 0) {
+                fetchOptions = {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ elevations: elevations, remove_outliers: removeOutliers })
+                };
+            }
+
+            fetch(fetchUrl, fetchOptions)
+                .then(res => res.json())
+                .then(data => {
+                    const zones = data.zones_breakdown || {};
+                    const stats = data.statistics || {};
+                    const zonesPct = data.zones_percentage || {};
+
+                    document.getElementById('elMin').textContent = stats.min_m !== undefined ? stats.min_m : '-';
+                    document.getElementById('elMean').textContent = stats.mean_m !== undefined ? stats.mean_m : '-';
+                    document.getElementById('elMedian').textContent = stats.median_m !== undefined ? stats.median_m : '-';
+                    document.getElementById('elMax').textContent = stats.max_m !== undefined ? stats.max_m : '-';
+                    if (document.getElementById('elIQR')) document.getElementById('elIQR').textContent = stats.iqr_m !== undefined ? stats.iqr_m : '-';
+                    if (document.getElementById('elBreadth')) document.getElementById('elBreadth').textContent = stats.elevation_breadth_m !== undefined ? stats.elevation_breadth_m : '-';
+                    if (document.getElementById('elDominant')) document.getElementById('elDominant').textContent = data.dominant_zone ? data.dominant_zone.split(' ')[0] : '-';
+
+                    const labels = Object.keys(zones);
+                    const counts = Object.values(zones);
+
+                    const ctx = document.getElementById('elevationChart').getContext('2d');
+                    if (elevationChartInstance) {
+                        elevationChartInstance.destroy();
+                    }
+
+                    elevationChartInstance = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels.map(l => l.replace(/ \(.*\)/, '')),
+                            datasets: [{
+                                label: 'Occurrences',
+                                data: counts,
+                                backgroundColor: [
+                                    '#059669', // Lowland Tropical (<1000m) - Forest green
+                                    '#0d9488', // Subtropical (1000-2000m) - Teal
+                                    '#d97706', // Temperate (2000-3000m) - Amber
+                                    '#7c3aed', // Subalpine (3000-4000m) - Purple
+                                    '#0284c7'  // Alpine (>4000m) - Glacial blue
+                                ],
+                                borderRadius: 6,
+                                maxBarThickness: 36
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                                    titleFont: { family: 'Inter', size: 12, weight: 'bold' },
+                                    bodyFont: { family: 'Fira Code', size: 11 },
+                                    padding: 8,
+                                    cornerRadius: 6,
+                                    callbacks: {
+                                        label: function(context) {
+                                            const fullLabel = labels[context.dataIndex] || '';
+                                            const pct = zonesPct[fullLabel] !== undefined ? zonesPct[fullLabel] : 0;
+                                            return ` ${context.raw} records (${pct}%)`;
+                                        }
                                     }
-                                }).addTo(occurrencesLayer);
+                                }
+                            },
+                            scales: {
+                                y: { 
+                                    beginAtZero: true, 
+                                    ticks: { precision: 0, font: { family: 'Fira Code', size: 10 } },
+                                    grid: { color: 'rgba(226, 232, 240, 0.8)' }
+                                },
+                                x: { 
+                                    ticks: { font: { family: 'Inter', size: 10, weight: '500' } },
+                                    grid: { display: false }
+                                }
                             }
                         }
-                    }).addTo(occurrencesLayer);
+                    });
                 })
-                .catch(error => {
-                    console.error('Error fetching occurrences:', error);
+                .catch(err => console.error('Error in altitudinal analysis:', err));
+        }
+
+        // Run Protected Area Gap Analysis
+        function runGapAnalysis(speciesKey, features) {
+            let fetchUrl = speciesKey ? `/api/gap_analysis/?species_key=${speciesKey}` : '/api/gap_analysis/';
+            let fetchOptions = {};
+
+            if (!speciesKey && features.length > 0) {
+                fetchOptions = {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ features: features })
+                };
+            }
+
+            fetch(fetchUrl, fetchOptions)
+                .then(res => res.json())
+                .then(data => {
+                    const pct = data.protection_percentage || 0;
+                    document.getElementById('statProtection').textContent = `${pct}%`;
+
+                    const bar = document.getElementById('gapProgressBar');
+                    bar.style.width = `${pct}%`;
+                    bar.textContent = `${pct}% In-situ Protected`;
+
+                    if (pct >= 60) {
+                        bar.className = 'progress-bar bg-success fw-bold';
+                    } else if (pct >= 30) {
+                        bar.className = 'progress-bar bg-warning text-dark fw-bold';
+                    } else {
+                        bar.className = 'progress-bar bg-danger fw-bold';
+                    }
+
+                    const pdi = data.protection_deficit_index !== undefined ? data.protection_deficit_index : ((100.0 - pct) / 100.0);
+                    if (document.getElementById('gapPDI')) {
+                        document.getElementById('gapPDI').textContent = pdi.toFixed(2);
+                    }
+
+                    document.getElementById('gapAssessmentText').textContent = data.conservation_assessment || 'N/A';
+
+                    // Breakdown of PAs
+                    const paCounts = data.occurrences_by_protected_area || {};
+                    let paHtml = '<div class="fw-bold mb-1">Representation by Protected Area:</div><ul class="list-group list-group-flush">';
+                    for (const [paName, count] of Object.entries(paCounts)) {
+                        paHtml += `
+                            <li class="list-group-item d-flex justify-content-between align-items-center p-1">
+                                <span>${paName}</span>
+                                <span class="badge bg-success">${count} records</span>
+                            </li>
+                        `;
+                    }
+                    if (data.outside_protected_areas > 0) {
+                        paHtml += `
+                            <li class="list-group-item d-flex justify-content-between align-items-center p-1 text-danger">
+                                <span>Unprotected Buffer / Landscape Corridors</span>
+                                <span class="badge bg-danger">${data.outside_protected_areas} records</span>
+                            </li>
+                        `;
+                    }
+                    paHtml += '</ul>';
+                    document.getElementById('gapPABreakdown').innerHTML = paHtml;
+                })
+                .catch(err => console.error('Error in gap analysis:', err));
+        }
+
+        // Synchronized Layer Toggle Functions
+        window.toggleLayerPill = function(layerType) {
+            if (layerType === 'pas') {
+                const pill = document.getElementById('pillPAs');
+                if (map.hasLayer(protectedAreasLayer)) {
+                    map.removeLayer(protectedAreasLayer);
+                    if (pill) pill.classList.remove('active');
+                    if (document.getElementById('togglePAs')) document.getElementById('togglePAs').checked = false;
+                } else {
+                    map.addLayer(protectedAreasLayer);
+                    if (pill) pill.classList.add('active');
+                    if (document.getElementById('togglePAs')) document.getElementById('togglePAs').checked = true;
+                }
+            } else if (layerType === 'corridors') {
+                const pill = document.getElementById('pillCorridors');
+                if (map.hasLayer(transboundaryLayer)) {
+                    map.removeLayer(transboundaryLayer);
+                    if (pill) pill.classList.remove('active');
+                    if (document.getElementById('toggleTransboundary')) document.getElementById('toggleTransboundary').checked = false;
+                } else {
+                    map.addLayer(transboundaryLayer);
+                    if (pill) pill.classList.add('active');
+                    if (document.getElementById('toggleTransboundary')) document.getElementById('toggleTransboundary').checked = true;
+                }
+            } else if (layerType === 'border') {
+                const pill = document.getElementById('pillBorder');
+                if (map.hasLayer(indianDistrictsLayer)) {
+                    map.removeLayer(indianDistrictsLayer);
+                    map.removeLayer(indianOccurrencesLayer);
+                    if (pill) pill.classList.remove('active');
+                    if (document.getElementById('toggleIndianDistricts')) document.getElementById('toggleIndianDistricts').checked = false;
+                } else {
+                    map.addLayer(indianDistrictsLayer);
+                    map.addLayer(indianOccurrencesLayer);
+                    if (pill) pill.classList.add('active');
+                    if (document.getElementById('toggleIndianDistricts')) document.getElementById('toggleIndianDistricts').checked = true;
+                }
+            } else if (layerType === 'occurrences') {
+                const pill = document.getElementById('pillOccurrences');
+                if (map.hasLayer(occurrencesLayer)) {
+                    map.removeLayer(occurrencesLayer);
+                    if (pill) pill.classList.remove('active');
+                } else {
+                    map.addLayer(occurrencesLayer);
+                    if (pill) pill.classList.add('active');
+                }
+            } else if (layerType === 'iucn') {
+                const pill = document.getElementById('pillIUCN');
+                const isShown = map.hasLayer(eooLayer) || map.hasLayer(aooLayer);
+                const btn = document.getElementById('btnToggleRangeOverlay');
+                if (isShown) {
+                    map.removeLayer(eooLayer);
+                    map.removeLayer(aooLayer);
+                    if (pill) pill.classList.remove('active');
+                    if (btn) {
+                        btn.className = 'btn btn-sm btn-outline-primary fw-semibold';
+                        btn.innerHTML = '<i class="fa-solid fa-draw-polygon me-1"></i>Show IUCN Range on Map';
+                    }
+                    if (document.getElementById('toggleEOO')) document.getElementById('toggleEOO').checked = false;
+                    if (document.getElementById('toggleAOO')) document.getElementById('toggleAOO').checked = false;
+                } else {
+                    map.addLayer(eooLayer);
+                    map.addLayer(aooLayer);
+                    if (pill) pill.classList.add('active');
+                    if (btn) {
+                        btn.className = 'btn btn-sm btn-primary fw-semibold';
+                        btn.innerHTML = '<i class="fa-solid fa-eye-slash me-1"></i>Hide IUCN Range';
+                    }
+                    if (document.getElementById('toggleEOO')) document.getElementById('toggleEOO').checked = true;
+                    if (document.getElementById('toggleAOO')) document.getElementById('toggleAOO').checked = true;
+                    try {
+                        const b = eooLayer.getBounds();
+                        if (b && b.isValid()) map.fitBounds(b, { padding: [40, 40] });
+                    } catch (e) {}
+                }
+            } else if (layerType === 'outliers') {
+                const pill = document.getElementById('pillOutliers');
+                if (map.hasLayer(outliersLayer)) {
+                    map.removeLayer(outliersLayer);
+                    if (pill) pill.classList.remove('active');
+                    if (document.getElementById('toggleShowOutliers')) document.getElementById('toggleShowOutliers').checked = false;
+                } else {
+                    map.addLayer(outliersLayer);
+                    if (pill) pill.classList.add('active');
+                    if (document.getElementById('toggleShowOutliers')) document.getElementById('toggleShowOutliers').checked = true;
+                }
+            }
+        };
+
+        // Collapse or expand the on-map symbology legend panel
+        window.toggleLegendCollapse = function(e) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            const panel = document.getElementById('floatingLegend');
+            const chevron = document.getElementById('legendChevron');
+            const btn = document.getElementById('btnToggleLegend');
+            if (panel) {
+                panel.classList.toggle('collapsed');
+                const isCollapsed = panel.classList.contains('collapsed');
+                if (chevron) {
+                    chevron.className = isCollapsed ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+                }
+                if (btn) {
+                    if (isCollapsed) btn.classList.remove('active');
+                    else btn.classList.add('active');
+                }
+            }
+        };
+
+        window.toggleLegendModal = window.toggleLegendCollapse;
+
+        // Dynamic Legend State Synchronizer: highlights active layers on the legend
+        function syncLegendStates() {
+            const isPAs = map.hasLayer(protectedAreasLayer);
+            const isCorridors = map.hasLayer(transboundaryLayer);
+            const isBorder = map.hasLayer(indianDistrictsLayer);
+            const isOccurrences = map.hasLayer(occurrencesLayer);
+            const isIndiaOcc = map.hasLayer(indianOccurrencesLayer);
+            const isOutliers = map.hasLayer(outliersLayer);
+            const isEOO = map.hasLayer(eooLayer);
+            const isAOO = map.hasLayer(aooLayer);
+            const isCenterline = map.hasLayer(corridorCenterlineLayer);
+            const isPinch = map.hasLayer(pinchPointsLayer);
+
+            const toggleRow = (id, active) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (active) el.classList.remove('inactive');
+                    else el.classList.add('inactive');
+                }
+            };
+
+            toggleRow('legRowOccurrences', isOccurrences);
+            toggleRow('legRowIndia', isIndiaOcc);
+            toggleRow('legRowOutliers', isOutliers);
+            toggleRow('legRowPAs', isPAs);
+            toggleRow('legRowTigerReserves', isCorridors);
+            toggleRow('legRowCorridors', isCorridors);
+            toggleRow('legRowBorder', isBorder);
+            toggleRow('legRowEOO', isEOO);
+            toggleRow('legRowAOO', isAOO);
+            toggleRow('legRowDispersal', isCenterline);
+            toggleRow('legRowPinch', isPinch);
+
+            let activeCount = [isOccurrences, isIndiaOcc, isOutliers, isPAs, isCorridors, isBorder, isEOO, isAOO, isCenterline, isPinch].filter(Boolean).length;
+            const badge = document.getElementById('legendActiveBadge');
+            if (badge) {
+                badge.textContent = `${activeCount} Active`;
+            }
+        }
+
+        // Wire range toggle button in Tab 1
+        const btnRange = document.getElementById('btnToggleRangeOverlay');
+        if (btnRange) {
+            btnRange.addEventListener('click', function() {
+                toggleLayerPill('iucn');
+            });
+        }
+
+        // Wire Outliers quality toggle button in top command bar
+        const btnToggleOutliers = document.getElementById('btnToggleOutliers');
+        if (btnToggleOutliers) {
+            btnToggleOutliers.addEventListener('click', function() {
+                const chk = document.getElementById('toggleFilterOutliers');
+                if (chk) {
+                    chk.checked = !chk.checked;
+                    if (chk.checked) {
+                        btnToggleOutliers.className = 'btn btn-sm btn-outline-danger fw-semibold w-100';
+                        btnToggleOutliers.innerHTML = '<i class="fa-solid fa-broom me-1"></i>Outliers Filter';
+                    } else {
+                        btnToggleOutliers.className = 'btn btn-sm btn-outline-secondary fw-semibold w-100';
+                        btnToggleOutliers.innerHTML = '<i class="fa-solid fa-layer-group me-1"></i>All Points Raw';
+                    }
+                    const currentSpecies = document.getElementById('speciesSelect').value;
+                    loadSpeciesData(currentSpecies);
+                }
+            });
+        }
+
+        // Keep pills and legend synchronized if layers are toggled via Leaflet Control Layers
+        map.on('layeradd', function(e) {
+            if (e.layer === protectedAreasLayer) document.getElementById('pillPAs')?.classList.add('active');
+            if (e.layer === transboundaryLayer) document.getElementById('pillCorridors')?.classList.add('active');
+            if (e.layer === indianDistrictsLayer) document.getElementById('pillBorder')?.classList.add('active');
+            if (e.layer === occurrencesLayer) document.getElementById('pillOccurrences')?.classList.add('active');
+            if (e.layer === eooLayer || e.layer === aooLayer) document.getElementById('pillIUCN')?.classList.add('active');
+            if (e.layer === outliersLayer) document.getElementById('pillOutliers')?.classList.add('active');
+            syncLegendStates();
+        });
+        map.on('layerremove', function(e) {
+            if (e.layer === protectedAreasLayer) document.getElementById('pillPAs')?.classList.remove('active');
+            if (e.layer === transboundaryLayer) document.getElementById('pillCorridors')?.classList.remove('active');
+            if (e.layer === indianDistrictsLayer) document.getElementById('pillBorder')?.classList.remove('active');
+            if (e.layer === occurrencesLayer) document.getElementById('pillOccurrences')?.classList.remove('active');
+            if (!map.hasLayer(eooLayer) && !map.hasLayer(aooLayer)) document.getElementById('pillIUCN')?.classList.remove('active');
+            if (e.layer === outliersLayer) document.getElementById('pillOutliers')?.classList.remove('active');
+            syncLegendStates();
+        });
+
+        // Layer Toggle Handlers for hidden checkboxes (if triggered programmatically)
+        if (document.getElementById('togglePAs')) {
+            document.getElementById('togglePAs').addEventListener('change', function() {
+                if (this.checked && !map.hasLayer(protectedAreasLayer)) map.addLayer(protectedAreasLayer);
+                else if (!this.checked && map.hasLayer(protectedAreasLayer)) map.removeLayer(protectedAreasLayer);
+            });
+        }
+
+        if (document.getElementById('toggleFilterOutliers')) {
+            document.getElementById('toggleFilterOutliers').addEventListener('change', function() {
+                const currentSpecies = document.getElementById('speciesSelect').value;
+                loadSpeciesData(currentSpecies);
+            });
+        }
+
+        // Species Selector Change Handler
+        document.getElementById('speciesSelect').addEventListener('change', function() {
+            const key = this.value;
+            const text = this.options[this.selectedIndex].text;
+            document.getElementById('activeDatasetLabel').textContent = `Active: ${text}`;
+            // Reset district selection if user picks a species
+            const distSelect = document.getElementById('indianDistrictSelect');
+            if (distSelect) distSelect.value = '';
+            indianOccurrencesLayer.clearLayers();
+            loadSpeciesData(key);
+        });
+
+        // Indian Connected Border District Selector Handler
+        document.getElementById('indianDistrictSelect').addEventListener('change', function() {
+            handleIndianDistrictFilter(this.value);
+        });
+
+        // Live GBIF Query Search Handler
+        document.getElementById('btnSearchGbif').addEventListener('click', function() {
+            const query = document.getElementById('gbifInput').value.trim();
+            if (!query) {
+                alert('Please enter a scientific name or taxon.');
+                return;
+            }
+            document.getElementById('activeDatasetLabel').textContent = `Live GBIF Search: ${query}`;
+            
+            fetch(`/get_occurrences_data/?name=${encodeURIComponent(query)}&limit=500`)
+                .then(res => res.json())
+                .then(geojson => {
+                    occurrencesLayer.clearLayers();
+                    bufferLayer.clearLayers();
+
+                    const points = [];
+                    const speciesNames = [];
+                    const elevations = [];
+                    const months = [];
+
+                    if (geojson.features && geojson.features.length > 0) {
+                        L.geoJSON(geojson, {
+                            pointToLayer: function(feature, latlng) {
+                                return L.circleMarker(latlng, {
+                                    radius: 6,
+                                    fillColor: '#9b59b6',
+                                    color: '#8e44ad',
+                                    weight: 1.5,
+                                    fillOpacity: 0.8
+                                });
+                            },
+                            onEachFeature: function(feature, layer) {
+                                const p = feature.properties;
+                                const coords = feature.geometry.coordinates;
+                                points.push([coords[0], coords[1]]);
+                                speciesNames.push(p.species || p.scientificName || query);
+                                if (p.elevation) elevations.push(parseFloat(p.elevation));
+                                if (p.month) months.push(p.month);
+
+                                layer.bindPopup(`
+                                    <div>
+                                        <h6 class="fw-bold mb-1 text-primary">${p.species || query}</h6>
+                                        <div class="small mb-1"><em>${p.scientificName || query}</em></div>
+                                        <div class="small">Coordinates: ${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E</div>
+                                    </div>
+                                `);
+                            }
+                        }).addTo(occurrencesLayer);
+
+                        document.getElementById('statOccurrencesCount').textContent = geojson.features.length;
+                        const bounds = L.geoJSON(geojson).getBounds();
+                        if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+
+                        runEooAooAnalysis(null, points);
+                        runBiodiversityAnalysis(speciesNames, months);
+                        runElevationZonationAnalysis(null, elevations);
+                        runGapAnalysis(null, geojson.features);
+                    } else {
+                        alert(`No occurrence records returned from GBIF for "${query}" in Nepal.`);
+                    }
+                })
+                .catch(err => {
+                    console.error('GBIF Query Error:', err);
+                    alert('Error communicating with GBIF API.');
                 });
+        });
+
+        // Turf.js Dynamic Buffer Tool
+        document.getElementById('btnGenerateBuffer').addEventListener('click', function() {
+            const radius = parseFloat(document.getElementById('bufferRadiusInput').value);
+            if (isNaN(radius) || radius <= 0) {
+                alert('Please enter a valid buffer radius in meters.');
+                return;
+            }
+
+            bufferLayer.clearLayers();
+            let count = 0;
+
+            occurrencesLayer.eachLayer(function(marker) {
+                if (marker.getLatLng) {
+                    const latlng = marker.getLatLng();
+                    const pt = turf.point([latlng.lng, latlng.lat]);
+                    const buffered = turf.buffer(pt, radius, { units: 'meters' });
+
+                    L.geoJSON(buffered, {
+                        style: {
+                            color: '#e74c3c',
+                            weight: 1.5,
+                            fillColor: '#e74c3c',
+                            fillOpacity: 0.15
+                        }
+                    }).addTo(bufferLayer);
+                    count++;
+                }
+            });
+
+            if (count === 0) {
+                alert('No points on map to buffer.');
+            }
+        });
+
+        document.getElementById('btnClearBuffer').addEventListener('click', function() {
+            bufferLayer.clearLayers();
+        });
+
+        // Circuitscape-style Least-Cost Corridor & Pinch-Point Router
+        function computeCorridorRoute() {
+            const src = document.getElementById('corridorSourceSelect').value;
+            const tgt = document.getElementById('corridorTargetSelect').value;
+            const guild = document.getElementById('corridorGuildSelect').value;
+
+            if (src === tgt) {
+                alert('Source and destination cannot be the same protected area.');
+                return;
+            }
+
+            const btn = document.getElementById('btnComputeCorridor');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Calculating Corridor...';
+
+            fetch(`/api/connectivity/corridor/?source_id=${encodeURIComponent(src)}&target_id=${encodeURIComponent(tgt)}&guild=${encodeURIComponent(guild)}`)
+                .then(res => {
+                    if (!res.ok) {
+                        return res.json().then(errData => {
+                            throw new Error(errData.error || `Server returned ${res.status}`);
+                        });
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    corridorSwathLayer.clearLayers();
+                    corridorCenterlineLayer.clearLayers();
+                    pinchPointsLayer.clearLayers();
+
+                    const meta = data.metadata || {};
+                    const features = data.features || [];
+
+                    // 1. Swath Polygon
+                    const swathFeature = features.find(f => f.properties && f.properties.feature_type === 'corridor_swath');
+                    if (swathFeature) {
+                        L.geoJSON(swathFeature, {
+                            style: {
+                                color: '#d35400',
+                                weight: 2.5,
+                                dashArray: '6, 6',
+                                fillColor: '#f39c12',
+                                fillOpacity: 0.32
+                            }
+                        }).bindPopup(`
+                            <div style="min-width:240px;">
+                                <span class="badge bg-warning text-dark mb-1"><i class="fa-solid fa-route me-1"></i>Least-Cost Dispersal Swath</span>
+                                <h6 class="fw-bold mb-1 text-dark">${meta.source_name} &rarr; ${meta.target_name}</h6>
+                                <div class="small mb-1"><strong>Guild:</strong> ${meta.guild_title}</div>
+                                <div class="small mb-1"><strong>Length:</strong> ${meta.total_distance_km} km · <strong>Area:</strong> ~${swathFeature.properties.area_approx_km2 || 'N/A'} km²</div>
+                                <div class="small mb-1"><strong>Permeability Index:</strong> <span class="text-success fw-bold">${meta.corridor_permeability_index}</span></div>
+                                <div class="small text-muted">Resistance-inversed swath width (narrow at bottlenecks).</div>
+                            </div>
+                        `).addTo(corridorSwathLayer);
+                    }
+
+                    // 2. Centerline Path
+                    const lineFeature = features.find(f => f.properties && f.properties.feature_type === 'corridor_centerline');
+                    if (lineFeature) {
+                        L.geoJSON(lineFeature, {
+                            style: {
+                                color: '#c0392b',
+                                weight: 3.5,
+                                opacity: 0.9
+                            }
+                        }).bindPopup(`
+                            <div>
+                                <span class="badge bg-danger mb-1">Centerline Dispersal Trajectory</span>
+                                <div class="small mb-1"><strong>Distance:</strong> ${meta.total_distance_km} km</div>
+                                <div class="small mb-1"><strong>Cumulative Resistance:</strong> ${meta.cumulative_resistance}</div>
+                                <div class="small"><strong>Waypoints:</strong> ${(lineFeature.properties.path_waypoints || []).join(' &rarr; ')}</div>
+                            </div>
+                        `).addTo(corridorCenterlineLayer);
+                    }
+
+                    // 3. Pinch Points
+                    const pinchFeatures = features.filter(f => f.properties && f.properties.feature_type === 'pinch_point');
+                    let pinchListHtml = '';
+
+                    pinchFeatures.forEach((pf, idx) => {
+                        const p = pf.properties;
+                        const coords = pf.geometry.coordinates;
+                        const isCrit = p.severity === 'Critical';
+
+                        const pinchIcon = L.divIcon({
+                            className: 'custom-pinch-icon',
+                            html: `<div style="background:${isCrit ? '#e74c3c' : '#e67e22'}; color:white; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 0 10px ${isCrit ? 'rgba(231,76,60,0.85)' : 'rgba(230,126,34,0.85)'}; border:2px solid #ffffff; font-weight:bold; font-size:12px;"><i class="fa-solid fa-triangle-exclamation"></i></div>`,
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 14]
+                        });
+
+                        L.marker([coords[1], coords[0]], { icon: pinchIcon })
+                            .bindPopup(`
+                                <div style="min-width:240px;">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="badge ${isCrit ? 'bg-danger' : 'bg-warning text-dark'}"><i class="fa-solid fa-triangle-exclamation me-1"></i>Pinch Point Bottleneck</span>
+                                        <span class="badge bg-secondary">${p.severity}</span>
+                                    </div>
+                                    <h6 class="fw-bold mb-1 text-danger">${p.name}</h6>
+                                    <div class="small mb-1"><strong>Barrier Type:</strong> ${p.barrier_type}</div>
+                                    <div class="small mb-1"><strong>Jurisdiction:</strong> ${p.country || 'Nepal'}</div>
+                                    <div class="small mb-1 text-primary"><strong>Mitigation:</strong> ${p.recommended_mitigation}</div>
+                                    <div class="small text-muted">Coordinates: ${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E</div>
+                                </div>
+                            `).addTo(pinchPointsLayer);
+
+                        pinchListHtml += `
+                            <div class="p-2 mb-2 rounded border ${isCrit ? 'border-danger bg-light' : 'bg-light'}">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong class="text-dark small">${idx + 1}. ${p.name}</strong>
+                                    <span class="badge ${isCrit ? 'bg-danger' : 'bg-warning text-dark'}" style="font-size:0.7rem;">${p.severity}</span>
+                                </div>
+                                <div class="text-muted" style="font-size:0.75rem;"><strong>Barrier:</strong> ${p.barrier_type}</div>
+                                <div class="text-primary" style="font-size:0.75rem;"><strong>Action:</strong> ${p.recommended_mitigation}</div>
+                            </div>
+                        `;
+                    });
+
+                    if (pinchFeatures.length === 0) {
+                        pinchListHtml = '<div class="alert alert-success p-2 small mb-0"><i class="fa-solid fa-circle-check me-1"></i>No severe pinch-point bottlenecks identified along this contiguous ecological corridor.</div>';
+                    }
+                    document.getElementById('pinchPointsList').innerHTML = pinchListHtml;
+
+                    // Ensure computed corridor layers are visible on the map
+                    if (!map.hasLayer(corridorSwathLayer)) map.addLayer(corridorSwathLayer);
+                    if (!map.hasLayer(corridorCenterlineLayer)) map.addLayer(corridorCenterlineLayer);
+                    if (!map.hasLayer(pinchPointsLayer)) map.addLayer(pinchPointsLayer);
+
+                    // 4. Update Corridor Results Ribbon safely
+                    if (document.getElementById('corridorDist')) {
+                        document.getElementById('corridorDist').textContent = `${meta.total_distance_km} km`;
+                    }
+                    if (document.getElementById('corridorCost')) {
+                        document.getElementById('corridorCost').textContent = meta.cumulative_resistance;
+                    }
+                    if (document.getElementById('corridorPermeability')) {
+                        document.getElementById('corridorPermeability').textContent = meta.corridor_permeability_display || `${meta.corridor_permeability_index}%`;
+                    }
+                    if (document.getElementById('corridorPinchCount')) {
+                        document.getElementById('corridorPinchCount').textContent = meta.pinch_point_count;
+                    }
+                    if (document.getElementById('corridorSightings')) {
+                        document.getElementById('corridorSightings').textContent = `${meta.verified_gbif_occurrences} obs`;
+                    }
+                    if (document.getElementById('corridorResultsCard')) {
+                        document.getElementById('corridorResultsCard').classList.remove('d-none');
+                    }
+
+                    const tbBadge = document.getElementById('corridorTransboundaryBadge');
+                    if (meta.is_transboundary) {
+                        tbBadge.innerHTML = `<span class="badge bg-warning text-dark me-1"><i class="fa-solid fa-flag me-1"></i>Active Transboundary Corridor across Nepal-India Open Border</span><span class="badge bg-info text-dark">${meta.permeability_status || ''}</span>`;
+                    } else {
+                        tbBadge.innerHTML = `<span class="badge bg-success me-1"><i class="fa-solid fa-mountain me-1"></i>National Ecological Corridor</span><span class="badge bg-info text-dark">${meta.permeability_status || ''}</span>`;
+                    }
+
+                    // 5. Zoom to Corridor Bounds
+                    if (swathFeature) {
+                        const bounds = L.geoJSON(swathFeature).getBounds();
+                        if (bounds.isValid()) {
+                            map.fitBounds(bounds, { padding: [50, 50] });
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('Corridor calculation error:', err);
+                    alert(`Corridor Routing Notice: ${err.message}`);
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i>Compute Least-Cost Corridor';
+                });
+        }
+
+        document.getElementById('btnComputeCorridor').addEventListener('click', computeCorridorRoute);
+        document.getElementById('btnClearCorridor').addEventListener('click', function() {
+            corridorSwathLayer.clearLayers();
+            corridorCenterlineLayer.clearLayers();
+            pinchPointsLayer.clearLayers();
+            document.getElementById('corridorResultsCard').classList.add('d-none');
+            document.getElementById('pinchPointsList').innerHTML = '<div class="small text-muted">Click <strong>Compute Least-Cost Corridor</strong> to detect spatial pinch points.</div>';
+        });
+
+        document.getElementById('btnRunAllAnalytics').addEventListener('click', function() {
+            const currentSpecies = document.getElementById('speciesSelect').value;
+            loadSpeciesData(currentSpecies);
+        });
+
+        // Re-typeset math whenever Biodiversity Tab is selected
+        const bioTabBtn = document.getElementById('tab-bio-tab');
+        if (bioTabBtn) {
+            bioTabBtn.addEventListener('shown.bs.tab', function () {
+                renderAllMath();
+            });
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProtectedAreas();
+            loadTransboundaryCorridors();
+            loadIndianBorderDistricts();
+
+            // Check URL parameters for species pre-selection (e.g. from species catalog)
+            const urlParams = new URLSearchParams(window.location.search);
+            const speciesParam = urlParams.get('species');
+            const speciesSelect = document.getElementById('speciesSelect');
+            let initialSpecies = 'all_curated';
+
+            if (speciesParam && speciesSelect) {
+                const matchingOption = Array.from(speciesSelect.options).find(o => o.value === speciesParam);
+                if (matchingOption) {
+                    speciesSelect.value = speciesParam;
+                    initialSpecies = speciesParam;
+                    document.getElementById('activeDatasetLabel').textContent = `Active: ${matchingOption.text}`;
+                }
+            }
+
+            loadSpeciesData(initialSpecies);
+            syncLegendStates();
+            setTimeout(syncLegendStates, 600);
+            setTimeout(renderAllMath, 300);
+            setTimeout(renderAllMath, 1000);
+        });
+
+        window.addEventListener('load', () => {
+            renderAllMath();
         });
     </script>
 </body>

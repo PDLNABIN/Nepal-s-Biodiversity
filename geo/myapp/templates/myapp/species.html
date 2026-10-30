@@ -2,330 +2,1067 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Species Diversity in Nepal</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indicator Taxa Catalog - Nepal Biodiversity Chronicles</title>
 
-  <!-- Bootstrap CSS -->
-  <link
-    href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
-    rel="stylesheet"
-    crossorigin="anonymous"
-  />
-  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" />
+    <!-- Google Fonts: Inter, Fira Sans, Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="{% static 'myapp/css/species.css' %}" />
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-surface: #ffffff;
+            --border-subtle: #e2e8f0;
+            --border-hover: #cbd5e1;
+            --color-primary: #1e40af;
+            --color-forest: #059669;
+            --color-amber: #d97706;
+            --color-danger: #dc2626;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --font-sans: 'Inter', 'Fira Sans', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.10);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-body);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Modern Scientific Navbar */
+        .navbar-workbench {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.2px;
+        }
+        .live-status-pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 6px;
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .navbar-workbench .nav-link {
+            font-weight: 500;
+            font-size: 0.88rem;
+            color: #94a3b8;
+            padding: 0.5rem 0.85rem;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+        }
+        .navbar-workbench .nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .navbar-workbench .nav-link.active {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            font-weight: 600;
+        }
+
+        /* Hero Header */
+        .species-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: #ffffff;
+            padding: 55px 0 42px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* IUCN Red List Standard Badges */
+        .iucn-badge {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.7rem;
+            letter-spacing: 0.4px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .iucn-cr { background-color: #d81e05; color: #ffffff; }
+        .iucn-en { background-color: #fc7f3f; color: #ffffff; }
+        .iucn-vu { background-color: #f9e814; color: #0f172a; }
+        .iucn-nt { background-color: #0284c7; color: #ffffff; }
+        .iucn-lc { background-color: #16a34a; color: #ffffff; }
+        .badge-endemic { background-color: #0f766e; color: #ffffff; }
+        .badge-national { background-color: #6366f1; color: #ffffff; }
+
+        /* Filter Controls */
+        .filter-pill-btn {
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-subtle);
+            background: #ffffff;
+            color: var(--text-body);
+            transition: all 0.18s ease;
+            cursor: pointer;
+        }
+        .filter-pill-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            color: var(--text-heading);
+        }
+        .filter-pill-btn.active {
+            background: #1e40af;
+            border-color: #1e40af;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(30, 64, 175, 0.25);
+        }
+
+        /* Species Cards */
+        .species-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .species-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-hover);
+        }
+        .species-img-wrapper {
+            position: relative;
+            height: 220px;
+            overflow: hidden;
+            background: #0f172a;
+            cursor: pointer;
+        }
+        .species-card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .species-card:hover .species-card-img {
+            transform: scale(1.04);
+        }
+        .species-img-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .elevation-pill {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .species-nepali-title {
+            font-size: 0.86rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* Interactive Map Preview */
+        #speciesOverviewMap {
+            height: 480px;
+            width: 100%;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-sm);
+        }
+    </style>
 </head>
 <body>
 
-  <!-- Hero Section -->
-  <div class="hero">
-    <div class="container text-center text-white">
-      <h1 class="display-4">Species Diversity in Nepal</h1>
-      <p class="lead">Discover the incredible diversity of species that call Nepal home.</p>
-    </div>
-  </div>
-
-  <!-- Introduction Section -->
-  <div class="container mt-5">
-    <h2 class="text-center mb-4">Introduction to Species Diversity</h2>
-    <p class="lead text-center">
-      Nepal is home to over 28,000 species of Animals, Birds, and Plants. From the majestic Himalayas to the tropical lowlands, Nepal's diverse ecosystems support a wide range of biodiversity. This rich diversity includes rare and endemic species that are crucial to the health of the planet.
-    </p>
-  </div>
-
-  <!-- Species Information Section -->
-<div class="container mt-5">
-    <h2 class="text-center mb-4">Some Key Species in Nepal</h2>
-    <!-- Row 1: Bengal Tiger and One-Horned Rhino -->
-    <div class="row">
-      <div class="col-md-6">
-        <div class="card">
-          <img src="https://imgs.search.brave.com/0HFkPWce7UIYn5VUXbEiq8P4-DHt03pDd07mRbuCFUg/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJzLmNvbS9p/bWFnZXMvZmVhdHVy/ZWQvYmVuZ2FsLXRp/Z2VyLXBpY3R1cmVz/LXhpZWo2emdjcmMz/eTYydWsuanBn" class="card-img-top" alt="Royal Bengal Tiger">
-          <div class="card-body">
-            <h5 class="card-title">Royal Bengal Tiger</h5>
-            <p class="card-text">
-              The Bengal tiger is one of the most iconic species found in Nepal's Terai region. Known for its strength and agility, it plays a key role in maintaining the balance of the ecosystem.
-            </p>
-          </div>
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-workbench sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand text-light d-flex align-items-center" href="{% url 'index' %}">
+                <i class="fa-solid fa-mountain-sun text-success me-2 fs-5"></i>
+                <span>Nepal Biodiversity Chronicles</span>
+                <span class="badge bg-dark border border-secondary text-light ms-2 px-2 py-1" style="font-size:0.68rem; font-family:var(--font-mono);">
+                    <span class="live-status-pulse"></span>DNPWC &bull; GBIF ATLAS
+                </span>
+            </a>
+            <button class="navbar-toggler border-secondary text-light" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fa-solid fa-house me-1"></i>Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'map_view' %}"><i class="fa-solid fa-map-location-dot me-1"></i>WebGIS Workbench</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'species' %}"><i class="fa-solid fa-paw me-1"></i>Species Profiles</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'conservation_effort' %}"><i class="fa-solid fa-shield-halved me-1"></i>Protected Areas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'documentation' %}"><i class="fa-solid fa-book-bookmark me-1"></i>Methodology</a></li>
+                </ul>
+            </div>
         </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card">
-          <img src="https://imgs.search.brave.com/_s6yY4aH8fWrr3PL6iMwYdmRovo1YHcICMUnZvIkYK4/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJjYXZlLmNv/bS93cC93cDE4NjQ0/MTIuanBn" class="card-img-top" alt="One-Horned Rhinoceros">
-          <div class="card-body">
-            <h5 class="card-title">One-Horned Rhinoceros</h5>
-            <p class="card-text">
-              The one-horned rhino is a symbol of Nepal's conservation efforts. Found in national parks like Chitwan, this species is a true conservation success story.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  
-    <!-- Row 2: Red Panda and Rhododendron -->
-    <div class="row mt-4">
-      <div class="col-md-6">
-        <div class="card">
-          <img src="https://imgs.search.brave.com/G0cpzAH_2oiJk_VTsjsgrbIprjvtFvvgBfWZR8tms6I/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJjYXZlLmNv/bS93cC93cDgyNDA3/ODkuanBn" class="card-img-top" alt="Red Panda">
-          <div class="card-body">
-            <h5 class="card-title">Red Panda</h5>
-            <p class="card-text">
-              Known for its playful behavior, the red panda is native to the eastern Himalayas. It is considered vulnerable due to habitat loss and poaching.
-            </p>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card">
-          <img src="https://imgs.search.brave.com/ResfamYP136fVa15F2Mr1fCaADVrUrnJiLCWHExeQxA/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/ZHJpdmUubmVwYWxk/YXRhYmFzZS5jb20v/dXBsb2Fkcy9pbWFn/ZXMvMjAyMzEyL2lt/YWdlXzc1MHhfNjU2/YjYzMDgxNjRkMy5q/cGc" class="card-img-top" alt="Rhododendron">
-          <div class="card-body">
-            <h5 class="card-title">Rhododendron</h5>
-            <p class="card-text">
-              Rhododendron is the national flower of Nepal and holds significant cultural importance in the country. Nepal is home to over 30 species of rhododendrons, which bloom between March and April, creating a spectacular display of colors including red, pink, purple, and white.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <!-- Leaflet Map Section -->
-  <div class="container mt-5">
-    <h2 class="text-center mb-4">Map showing Key Species of Nepal</h2>
-    <div id="map"></div>
-  </div>
+    </nav>
 
-  <!-- Leaflet JS and dependencies -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
-  <!-- Updated JavaScript for Map -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        // Initialize Leaflet Map
-        const map = L.map('map').setView([27.7172, 85.3240], 7); // Centered on Nepal
-  
-        // Add OpenStreetMap Tile Layer
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(map);
-  
-        // Add Markers and Popups for Species Locations
-        const speciesLocations = [
-          {
-            name: "Royal Bengal Tiger",
-            coordinates: [27.5346, 84.3542],
-            description: "Found in Chitwan National Park and Bardia National Park.",
-            image: "https://imgs.search.brave.com/MZjxAmHNVnMu47GlA2tNa0PmxOi4MqUGTanBH2-uZIc/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9hLXot/YW5pbWFscy5jb20v/bWVkaWEvMjAyMS8w/NS9pU3RvY2stMTQy/MDY3NjIwNC0xMDI0/eDY4MC5qcGc"
-          },
-          {
-            name: "One-Horned Rhinoceros",
-            coordinates: [27.5346, 84.3542],
-            description: "Located in Chitwan National Park and Shuklaphanta National Park.",
-            image: "https://imgs.search.brave.com/lKtYNOvr_ZLcR8xjg51Iu3i70ldtUbw63A9zvMO6Vrk/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9sYXpv/by5vcmcvd3AtY29u/dGVudC91cGxvYWRz/LzIwMjMvMDkvUmhp/bm8tR3JlYXRlci1P/bmUtSG9ybmVkLU1h/bGUtTWFyc2hhbGwt/SkVQXzc0OTYuanBn"
-          },
-          {
-            name: "Red Panda",
-            coordinates: [27.1185, 87.8929],
-            description: "Found in the forests of Ilam and Kanchenjunga Conservation Area.",
-            image: "https://imgs.search.brave.com/SYF3tNpQni63cOzk2EZuimrYIlsFsQQ1OU5T4zfoYFQ/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvNTg4/MzU0NjQ2L3Bob3Rv/L3JlZC1wYW5kYS5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/V2xxZEoxN2ViVGN0/MmxBaUFSeDltbWR0/SWFENktrWVFWbUhm/eHBQVzNiST0"
-          },
-          {
-            name: "Snow Leopard",
-            coordinates: [28.2205, 85.6226],
-            description: "Inhabits Langtang National Park and Annapurna Conservation Area.",
-            image: "https://imgs.search.brave.com/MbNI0OHgxCufvWPzPANt7CSL-xqZbayAIszoiowhuMs/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d2Yu/Y2Evd3AtY29udGVu/dC91cGxvYWRzLzIw/MjAvMDIvU25vdy1M/ZW9wYXJkLSVDMiVB/OS1EYXZpZC1MYXdz/b24tXy1XV0YtVUst/c2NhbGVkLWUxNTgz/MjczNTQ0MTI1Lmpw/Zw"
-          },
-          {
-            name: "Rhododendron Forests",
-            coordinates: [28.3843, 83.8780],
-            description: "Common in Annapurna Conservation Area and Makalu-Barun National Park.",
-            image: "https://imgs.search.brave.com/R9DgjHhZ2r-eshwFtLPOY9NhlddaQGaMXga3iitHvJY/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly91cGxv/YWQud2lraW1lZGlh/Lm9yZy93aWtpcGVk/aWEvY29tbW9ucy8x/LzFjL0dhcmRlbl93/aXRoX1Job2RvZGVu/ZHJvbnMuSlBH"
-          },
-          {
-            name: "Spiny Babbler",
-            coordinates: [27.6783, 85.3173],
-            description: "Endemic to Nepal, found in mid-hill regions like Kathmandu Valley.",
-            image: "https://imgs.search.brave.com/jZ9mit71y-LBwfgSeyvJzRTywu6CCPHeEmi-6ZDV9QA/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9ub3Rl/c25lcGFsLmNvbS93/cC1jb250ZW50L3Vw/bG9hZHMvMjAyMC8w/OS9wYWdlLTgtOWMu/anBn"
-          },
-          {
-            name: "Himalayan Monal",
-            coordinates: [27.9323, 86.7846],
-            description: "Found in the alpine meadows of Sagarmatha National Park and Langtang National Park.",
-            image: "https://imgs.search.brave.com/RjqQEcKmUDm0uADCbPa2caLYY8spFdsa5yYs2OhR8T0/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/bmF0dXJlaW5mb2N1/cy5pbi9tZWRpYS8x/MjgwLXNoYW50YW51/LXNvbXdhbnNoaS0y/MDE4MDgwODI0ODk1/MC0xLmpwZw"
-          },
-          {
-            name: "Yarsagumba",
-            coordinates: [29.6665, 82.0577],
-            description: "A medicinal fungus found in Dolpa, Rukum, and the high-altitude Himalayan regions.",
-            image: "https://imgs.search.brave.com/uCVRITVNgv2mT_494KRpUXysp9fN5yd5IRAx_WBG-5E/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/YWx0aXR1ZGVoaW1h/bGF5YS5jb20vbWVk/aWEvZmlsZXMvQmxv/Zy9BY3Rpdml0aWVz/L3lhcnNhZ3VtYmEt/bmVwYWwtaGVyYi5q/cGc"
-          },
-          {
-            name: "Himalayan Blue Sheep (Bharal)",
-            coordinates: [28.5708, 84.5585],
-            description: "Found in Manang, Mustang, and Sagarmatha National Park.",
-            image: "https://imgs.search.brave.com/YjG1XKwzwdBI3cOj2d_BpQNN6fBsLq4l_-mfrIFuq48/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWdz/Lm1vbmdhYmF5LmNv/bS93cC1jb250ZW50/L3VwbG9hZHMvc2l0/ZXMvMjAvMjAyMi8x/MS8yMzEzNDQyMy9I/aW1hbGF5YW5fQmx1/ZV9TaGVlcC03Njh4/NTEyLmpwZw"
-          },
-          {
-            name: "Golden Langur",
-            coordinates: [27.2953, 87.2118],
-            description: "Located in eastern Nepal, especially in temperate forests near Kanchenjunga.",
-            image: "https://imgs.search.brave.com/Mtn9y0R7dOPVnDRa7LzhkQvZj89pL_ClXjDmpDTlqnc/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWdz/Lm1vbmdhYmF5LmNv/bS93cC1jb250ZW50/L3VwbG9hZHMvc2l0/ZXMvMjAvMjAyNC8w/Ny8xNzA4NDIzMi9E/b3JqaVdBMjRfMi1H/b2xkZW4tTGFuZ3Vy/QFJhdGFuR2lyaS0y/LmpwZw"
-          },
-          {
-            name: "Nepal Gray Langur",
-            coordinates: [28.2167, 83.9667],
-            description: "Found in the subtropical and temperate forests of Annapurna Conservation Area.",
-            image: "https://imgs.search.brave.com/BGGg5b-CbJz4W7QHrHaDbqWHtuEC7PUm_Dc6GUm7e7g/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly91cGxv/YWQud2lraW1lZGlh/Lm9yZy93aWtpcGVk/aWEvY29tbW9ucy82/LzY2L05pbGdpcmlf/bGFuZ3VyXygxKV9i/eV9OLl9BLl9OYXNl/ZXIuanBn"
-          },
-          {
-            name: "Himalayan Yew",
-            coordinates: [28.0702, 85.5503],
-            description: "A tree species found in Langtang National Park and Makalu-Barun National Park.",
-            image: "https://imgs.search.brave.com/q3XC_5WcbBNGiRWgxSDyWRxwN4mjjgAf_M8_heJ-Cww/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/dGhlc3BydWNlLmNv/bS90aG1iL0ZmUVNw/dDBTaDdqaWpwZngy/ZlR3Zm16VmQ3ST0v/MTUwMHgwL2ZpbHRl/cnM6bm9fdXBzY2Fs/ZSgpOm1heF9ieXRl/cygxNTAwMDApOnN0/cmlwX2ljYygpL2ph/cGFuZXNlLXlld3Mt/YW5kLWVuZ2xpc2gt/eWV3LWJ1c2hlcy0y/MTMyMDY4LTA1LWI1/NjdmZjE5NTZlNjQ4/YjU4ZWIwM2Y0MWJk/NTZlMTQ3LmpwZw"
-          },
-          {
-            name: "Satyr Tragopan",
-            coordinates: [27.5365, 88.0145],
-            description: "A brightly colored pheasant found in Kanchenjunga Conservation Area.",
-            image: "https://imgs.search.brave.com/bNiMfU4CV-aTkj6VBEB5q5T5-tYOvkFtjqiE_iDjT8A/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5nZXR0eWltYWdl/cy5jb20vaWQvOTQ5/Njc2NzA2L3Bob3Rv/L3NhdHlydHJhZ29w/YW4tbWFsZS1jYXB0/aXZlLmpwZz9zPTYx/Mng2MTImdz0wJms9/MjAmYz1XWW5JeGsy/UUN1cTlhRnhCVS1S/ajZYZ1pzZ01ndGVY/bWEyanJOMnV6U2Nr/PQ"
-          }
-        ];
-  
-        // Define a custom icon
-const customIcon = L.icon({
-    iconUrl: '{% static 'myapp/images/marker.png' %}', // Replace with your custom icon's URL
-    iconSize: [32, 32], // Adjust the size of the icon
-    iconAnchor: [16, 32], // Anchor point of the icon
-    popupAnchor: [0, -32] // Position of the popup relative to the icon
-  });
-  
-  // Create a layer group to organize markers (for toggling)
-  const speciesLayer = L.layerGroup();
-  
-  // Add markers and popups dynamically for each species
-  speciesLocations.forEach(species => {
-    const marker = L.marker(species.coordinates, { icon: customIcon }).addTo(speciesLayer); // Add marker to layer
-    marker.bindPopup(`
-      <b>${species.name}</b><br>
-      <img src="${species.image}" alt="${species.name}" style="width:200px;height:auto;"><br>
-      ${species.description}
-    `);
-  }); 
-  // Add layer control
-  const overlays = {
-    "Key Species": speciesLayer,
-    };
-    L.control.layers(null, overlays).addTo(map);
-
-    // Add layers to the map
-    speciesLayer.addTo(map);
-    });
-</script>
-
-  <!-- Gallery Section -->
-<div class="container mt-5">
-    <h2 class="text-center mb-4">Gallery of Some Species Endemic to Nepal</h2>
-    <p class="text-center mb-4">Click to display the information of each image</p>
-    <!-- Row 1 -->
-    <div class="row">
-      <div class="col-md-6">
-        <img 
-          src="https://imgs.search.brave.com/SD5EGFilooqjq043m-Mys-s7FBIkiKO8d-Xx71UHf_g/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly90dW56/YS5lY28tZ2VuZXJh/dGlvbi5vcmcvZWRp/dG9yUGhvdG8vc3Bp/bnklMjBiYWJibGVy/MS5qcGc" 
-          class="img-fluid mb-3 gallery-img" 
-          alt="Spiney Babbler" 
-          data-toggle="modal" 
-          data-target="#speciesModal" 
-          data-species="Spiney Babbler" 
-          data-description="The Spiney Babbler is the only bird species endemic to Nepal. It thrives in mid-hill regions and is known for its melodious calls."
-        />
-      </div>
-      <div class="col-md-6">
-        <img 
-          src="https://imgs.search.brave.com/QkNDLkxcJIOgPk2BOTSdt2-0m42tsBH9k2pt2tHaMfw/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9nZXR3/YWxscGFwZXJzLmNv/bS93YWxscGFwZXIv/ZnVsbC9iLzYvNS8x/MDM4Njc5LXBvcHVs/YXItc25vdy1sZW9w/YXJkLXdhbGxwYXBl/ci0xNDQweDI1NjAt/Zm9yLWFuZHJvaWQu/anBn" 
-          class="img-fluid mb-3 gallery-img" 
-          alt="Snow Leopard" 
-          data-toggle="modal" 
-          data-target="#speciesModal" 
-          data-species="Snow Leopard" 
-          data-description="The snow leopard, found in Nepal's high-altitude regions, is a symbol of resilience. It is critically endangered due to habitat loss."
-        />
-      </div>
-    </div>
-    <!-- Row 2 -->
-    <div class="row mt-4">
-      <div class="col-md-6">
-        <img 
-          src="https://imgs.search.brave.com/FLznx1s3wyCh7JaCwTmUAsuujdoT_0sjCwhuh55CmLc/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/YWxsYWJvdXRiaXJk/cy5vcmcvbmV3cy93/cC1jb250ZW50L3Vw/bG9hZHMvMjAyMC8w/Ni9HQWRqdXRhbnQt/bmVzdC1WeW4uanBn" 
-          class="img-fluid mb-3 gallery-img" 
-          alt="Greater Adjutant Stork"
-          data-toggle="modal" 
-          data-target="#speciesModal" 
-          data-species="Greater Adjutant Stork" 
-          data-description="The Greater Adjutant Stork is a rare and endangered bird found in the lowlands of Nepal. Conservation efforts have been vital to its survival."
-        />
-      </div>
-      <div class="col-md-6">
-        <img 
-          src="https://imgs.search.brave.com/ZDt-UdpOAXw5n8O6rTCZi4HybRQwyZi9S4urxnePajw/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9hc3Nl/dHMtY2RuLmthdGht/YW5kdXBvc3QuY29t/L3VwbG9hZHMvc291/cmNlL25ld3MvMjAy/MC9uZXdzL3lhcnNh/Z3VtYmEtMTU5NTEy/MTk3Mi5wbmc" 
-          class="img-fluid mb-3 gallery-img" 
-          alt="Yarsagumba" 
-          data-toggle="modal" 
-          data-target="#speciesModal" 
-          data-species="Yarsagumba" 
-          data-description="Yarsagumba, a rare medicinal fungus found in Nepal's high-altitude regions, is often referred to as 'Himalayan Viagra' for its health benefits."
-        />
-      </div>
-    </div>
-  </div>
-  
-  <!-- Modal -->
-  <div class="modal fade" id="speciesModal" tabindex="-1" aria-labelledby="speciesModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="speciesModalLabel"></h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
+    <!-- Hero Header -->
+    <section class="species-hero">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-success px-2 py-1 text-uppercase fw-semibold" style="font-size:0.7rem; letter-spacing:0.6px;">
+                            Official DNPWC &amp; IUCN Focal Taxa
+                        </span>
+                        <span class="badge bg-dark border border-secondary text-light px-2 py-1" style="font-size:0.7rem; font-family:var(--font-mono);">
+                            11 Curated Species
+                        </span>
+                    </div>
+                    <h1 class="display-6 fw-bold mb-2">Focal Indicator Species of Nepal</h1>
+                    <p class="text-light text-opacity-75 mb-0" style="max-width: 720px; font-size: 0.98rem; line-height: 1.55;">
+                        Taxonomic, biological, and spatial documentation of Nepal's key conservation flagships across tropical Terai floodplains, temperate mid-hills, and high-altitude Trans-Himalayan biomes.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                    <a href="{% url 'map_view' %}" class="btn btn-primary fw-bold px-4 py-2 shadow-sm">
+                        <i class="fa-solid fa-map-location-dot me-2"></i>Launch WebGIS Workbench
+                    </a>
+                </div>
+            </div>
         </div>
-        <div class="modal-body">
-          <img id="modalImage" src="" alt="" class="img-fluid mb-3">
-          <p id="modalDescription"></p>
-        </div>
-      </div>
-    </div>
-  </div>
-  
-  <!-- Add this JavaScript for Modal functionality -->
-  <script>
-    // Add event listener for all gallery images
-    document.querySelectorAll('[data-toggle="modal"]').forEach(image => {
-      image.addEventListener('click', function () {
-        // Set the species name as the modal title
-        const speciesName = this.getAttribute('data-species');
-        document.getElementById('speciesModalLabel').textContent = speciesName;
-  
-        // Set the image in the modal
-        const modalImage = document.getElementById('modalImage');
-        modalImage.src = this.src;
-        modalImage.alt = speciesName;
-  
-        // Set the description in the modal
-        const speciesDescription = this.getAttribute('data-description');
-        document.getElementById('modalDescription').textContent = speciesDescription;
-      });
-    });
-  </script>
-  
-  <!-- Footer -->
-  <footer class="text-center py-4">
-    <p>&copy; 2025 Biodiversity Mapping Project| <a href="{% url 'about' %}" target="_blank">Contact Us</a></p>
-  </footer>
+    </section>
 
-  <!-- Bootstrap JS and dependencies -->
-  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.4.4/dist/umd/popper.min.js" crossorigin="anonymous"></script>
-  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js" crossorigin="anonymous"></script>
+    <!-- Main Container -->
+    <div class="container py-4">
+
+        <!-- Toolbar & Filter Controls -->
+        <div class="bg-white p-3 rounded-3 border mb-4 shadow-sm">
+            <div class="row g-3 align-items-center justify-content-between">
+                <!-- Category Filter Buttons -->
+                <div class="col-md-7 d-flex flex-wrap gap-2 align-items-center">
+                    <span class="small fw-bold text-muted text-uppercase me-1" style="font-size:0.72rem; letter-spacing:0.5px;">Filter:</span>
+                    <button type="button" class="filter-pill-btn active" data-filter="all">All Taxa (11)</button>
+                    <button type="button" class="filter-pill-btn" data-filter="terai">Terai Lowlands (4)</button>
+                    <button type="button" class="filter-pill-btn" data-filter="himalaya">Himalayan Montane (5)</button>
+                    <button type="button" class="filter-pill-btn" data-filter="heritage">Heritage &amp; Endemic (2)</button>
+                </div>
+                <!-- Real-time Search Box -->
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" id="speciesSearchInput" class="form-control border-start-0" placeholder="Search by name, scientific binomial, or status...">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11 Focal Species Grid -->
+        <div class="row g-4 mb-5" id="speciesCardsContainer">
+
+            <!-- 1. Royal Bengal Tiger -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="terai" data-name="Royal Bengal Tiger" data-scientific="Panthera tigris">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="panthera_tigris">
+                        <img src="{% static 'myapp/images/species/tiger.jpg' %}" class="species-card-img" alt="Royal Bengal Tiger">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-en">EN &bull; Endangered</span>
+                            <span class="elevation-pill">60m &ndash; 1,400m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Royal Bengal Tiger</h5>
+                                <div class="species-nepali-title">पाटे बाघ (Pāte Bāgh)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Terai Arc</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Panthera tigris</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Apex predator in Nepal's Terai and Churia sal forests. National population reached <strong>355 individuals</strong> in the 2022 census, doubling its baseline under the TX2 initiative.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Chitwan NP, Bardia NP, Banke NP, Parsa NP, Shuklaphanta NP
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=panthera_tigris" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="panthera_tigris">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Greater One-Horned Rhinoceros -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="terai" data-name="Greater One-Horned Rhinoceros" data-scientific="Rhinoceros unicornis">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="rhinoceros_unicornis">
+                        <img src="{% static 'myapp/images/species/rhino.jpg' %}" class="species-card-img" alt="Greater One-Horned Rhinoceros">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-vu">VU &bull; Vulnerable</span>
+                            <span class="elevation-pill">60m &ndash; 800m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Greater One-Horned Rhinoceros</h5>
+                                <div class="species-nepali-title">एकसिङ्गे गैँडा (Ek-singe Gainda)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Floodplains</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Rhinoceros unicornis</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Global conservation triumph: Nepal's rhino population rebounded to <strong>752 individuals</strong> (2021 census), thriving in alluvial riverine tall grasslands and oxbow lakes.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Chitwan NP (694), Bardia NP (38), Shuklaphanta NP (17), Parsa NP (3)
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=rhinoceros_unicornis" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="rhinoceros_unicornis">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Asian Elephant -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="terai" data-name="Asian Elephant" data-scientific="Elephas maximus">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="elephas_maximus">
+                        <img src="{% static 'myapp/images/species/elephant.jpg' %}" class="species-card-img" alt="Asian Elephant">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-en">EN &bull; Endangered</span>
+                            <span class="elevation-pill">60m &ndash; 1,100m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Asian Elephant</h5>
+                                <div class="species-nepali-title">जङ्गली हात्ती (Jangalī Hāttī)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Transboundary</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Elephas maximus</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Largest terrestrial megaherbivore in the Churia-Terai corridor. An estimated <strong>227 wild elephants</strong> maintain seasonal migratory routes across Nepal-India border forests.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Parsa NP, Chitwan NP, Bardia NP, Jhapa Eastern Migration Corridor
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=elephas_maximus" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="elephas_maximus">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Gharial Crocodile -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="terai" data-name="Gharial Crocodile" data-scientific="Gavialis gangeticus">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="gavialis_gangeticus">
+                        <img src="{% static 'myapp/images/species/gharial.jpg' %}" class="species-card-img" alt="Gharial Crocodile">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-cr">CR &bull; Critically Endangered</span>
+                            <span class="elevation-pill">60m &ndash; 300m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Gharial Crocodile</h5>
+                                <div class="species-nepali-title">घडियाल गोही (Ghariyāl Gohī)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Freshwater River</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Gavialis gangeticus</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Specialized fish-eating crocodilian with an extremely elongated snout. Inhabits deep fast-flowing river sandbanks; supported by the Kasara Captive Breeding Center.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Habitats:</strong> Narayani River, Rapti River, Babai River, Karnali River Basin
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=gavialis_gangeticus" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="gavialis_gangeticus">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Snow Leopard -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="himalaya" data-name="Snow Leopard" data-scientific="Panthera uncia">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="panthera_uncia">
+                        <img src="{% static 'myapp/images/species/snow_leopard.jpg' %}" class="species-card-img" alt="Snow Leopard">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-vu">VU &bull; Vulnerable</span>
+                            <span class="elevation-pill">3,000m &ndash; 5,400m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Snow Leopard</h5>
+                                <div class="species-nepali-title">हिउँ चितुवा (Hiũ Chituwā)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">High Alpine</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Panthera uncia</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            The high-mountain apex felid patrolling rugged alpine scree and ridge habitats. Nepal hosts an estimated <strong>300–400 individuals</strong> preying on blue sheep and Himalayan tahr.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Annapurna CA, Shey-Phoksundo NP, Kanchenjunga CA, Manaslu CA
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=panthera_uncia" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="panthera_uncia">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Red Panda -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="himalaya" data-name="Red Panda" data-scientific="Ailurus fulgens">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="ailurus_fulgens">
+                        <img src="{% static 'myapp/images/species/red_panda.jpg' %}" class="species-card-img" alt="Red Panda">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-en">EN &bull; Endangered</span>
+                            <span class="elevation-pill">2,200m &ndash; 4,800m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Red Panda</h5>
+                                <div class="species-nepali-title">हाब्रे (Hābre)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Bamboo-Fir</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Ailurus fulgens</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Specialist arboreal mammal residing in temperate broadleaf and subalpine conifer forests with dense bamboo understory across 24 mountain districts.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Langtang NP, Makalu-Barun NP, Kanchenjunga CA, Rara NP, Ilam
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=ailurus_fulgens" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="ailurus_fulgens">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. Himalayan Musk Deer -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="himalaya" data-name="Himalayan Musk Deer" data-scientific="Moschus chrysogaster">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="moschus_leucogaster">
+                        <img src="{% static 'myapp/images/species/musk_deer.jpg' %}" class="species-card-img" alt="Himalayan Musk Deer">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-en">EN &bull; Endangered</span>
+                            <span class="elevation-pill">2,500m &ndash; 4,500m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Himalayan Musk Deer</h5>
+                                <div class="species-nepali-title">कस्तुरी मृग (Kastūrī Mrig)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Subalpine</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Moschus chrysogaster</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Solitary mountain ungulate bearing elongated canines. Inhabits subalpine birch and rhododendron shrublands; heavily protected under DNPWC conservation schedules.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Sagarmatha NP, Shey-Phoksundo NP, Dhorpatan HR, Langtang NP
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=moschus_leucogaster" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="moschus_leucogaster">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. Himalayan Monal -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="himalaya heritage" data-name="Himalayan Monal" data-scientific="Lophophorus impejanus">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="lophophorus_impejanus">
+                        <img src="{% static 'myapp/images/species/monal.jpg' %}" class="species-card-img" alt="Himalayan Monal">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-lc">LC &bull; National Bird</span>
+                            <span class="elevation-pill">2,400m &ndash; 4,500m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Himalayan Monal (Danphe)</h5>
+                                <div class="species-nepali-title">डाँफे (Dāñphe) &bull; National Bird</div>
+                            </div>
+                            <span class="badge badge-national" style="font-size:0.7rem;">National Bird</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Lophophorus impejanus</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            The National Bird of Nepal, celebrated for the male's iridescent nine-color plumage. Roams open alpine pastures and rhododendron slopes across the central and eastern Himalayas.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Sagarmatha NP, Langtang NP, Shey-Phoksundo NP, Rara NP
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=lophophorus_impejanus" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="lophophorus_impejanus">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 9. Himalayan Griffon -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="himalaya" data-name="Himalayan Griffon" data-scientific="Gyps himalayensis">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="gyps_himalayensis">
+                        <img src="{% static 'myapp/images/species/griffon.jpg' %}" class="species-card-img" alt="Himalayan Griffon">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-nt">NT &bull; Near Threatened</span>
+                            <span class="elevation-pill">1,200m &ndash; 5,500m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Himalayan Griffon</h5>
+                                <div class="species-nepali-title">हिमाली गिद्ध (Himālī Giddha)</div>
+                            </div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.7rem;">Alpine Cliff</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Gyps himalayensis</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            Colossal Old World vulture with a 2.6–3.0m wingspan. Vital scavenger fulfilling crucial ecosystem sanitation across high-altitude Himalayan grazing pastures and cliffs.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Reserves:</strong> Annapurna CA, Mustang, Dhorpatan HR, Manaslu CA
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=gyps_himalayensis" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="gyps_himalayensis">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 10. Tree Rhododendron (Lali Gurans) -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="heritage" data-name="Tree Rhododendron" data-scientific="Rhododendron arboreum">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="rhododendron_arboreum">
+                        <img src="{% static 'myapp/images/species/rhododendron.jpg' %}" class="species-card-img" alt="Tree Rhododendron">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge iucn-lc">LC &bull; National Flower</span>
+                            <span class="elevation-pill">1,500m &ndash; 3,600m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Tree Rhododendron</h5>
+                                <div class="species-nepali-title">लालीगुराँस (Lālīgurāñs) &bull; National Flower</div>
+                            </div>
+                            <span class="badge badge-national" style="font-size:0.7rem;">National Flower</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Rhododendron arboreum</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            The National Flower of Nepal, forming magnificent scarlet floral canopies each spring across the temperate Himalayan belt. Represents 30+ rhododendron taxa in Nepal.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Habitats:</strong> Milke Danda (Rhododendron Sanctuary), Langtang NP, Makalu-Barun NP
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=rhododendron_arboreum" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="rhododendron_arboreum">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 11. Spiny Babbler -->
+            <div class="col-md-6 col-lg-4 species-item" data-category="heritage" data-name="Spiny Babbler" data-scientific="Turdoides nipalensis">
+                <div class="species-card">
+                    <div class="species-img-wrapper" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="argya_nipalensis">
+                        <img src="{% static 'myapp/images/species/spiny_babbler.jpg' %}" class="species-card-img" alt="Spiny Babbler">
+                        <div class="species-img-overlay">
+                            <span class="iucn-badge badge-endemic">Strictly Endemic</span>
+                            <span class="elevation-pill">1,200m &ndash; 2,100m</span>
+                        </div>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Spiny Babbler</h5>
+                                <div class="species-nepali-title">काँडे भ्याकुर (Kāñde Bhyākur)</div>
+                            </div>
+                            <span class="badge badge-endemic" style="font-size:0.7rem;">Nepal Endemic</span>
+                        </div>
+                        <div class="small text-muted mb-2 font-monospace"><em>Turdoides nipalensis</em></div>
+                        <p class="small text-secondary mb-3 flex-grow-1" style="line-height:1.45;">
+                            The only avian species strictly endemic to Nepal. Inhabits dense thorny secondary scrub and ravines of the Kathmandu Valley and central mid-hill ridges.
+                        </p>
+                        <div class="bg-light p-2 rounded small text-muted mb-3" style="font-size:0.78rem;">
+                            <strong>Core Habitats:</strong> Shivapuri-Nagarjun NP, Phulchowki, Godavari, Trisuli Valley
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'map_view' %}?species=argya_nipalensis" class="btn btn-sm btn-primary fw-semibold flex-grow-1">
+                                <i class="fa-solid fa-chart-line me-1"></i>Analyze on WebGIS
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-species-details" data-bs-toggle="modal" data-bs-target="#speciesModal" data-species-key="argya_nipalensis">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Geographic Anchors Overview Map -->
+        <div class="card p-3 border shadow-sm rounded-4 mb-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Geographic Sampling Anchors &amp; Elevational Gradients</h5>
+                    <div class="small text-muted">Representative field occurrence records across Nepal's bioclimatic life-zones.</div>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <a href="{% url 'map_view' %}" class="btn btn-sm btn-primary fw-semibold">
+                        <i class="fa-solid fa-up-right-from-square me-1"></i>Open Full WebGIS Workbench
+                    </a>
+                </div>
+            </div>
+            <div id="speciesOverviewMap"></div>
+        </div>
+
+    </div>
+
+    <!-- Species Detail Modal -->
+    <div class="modal fade" id="speciesModal" tabindex="-1" aria-labelledby="speciesModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-bottom py-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="speciesModalLabel">Species Name</h5>
+                            <span id="modalIucnBadge" class="iucn-badge iucn-en">Status</span>
+                        </div>
+                        <div class="small text-muted" id="modalScientificSubtitle">Scientific Name &bull; Nepali Name</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-4">
+                        <div class="col-md-5">
+                            <img id="modalImage" src="" alt="" class="img-fluid rounded-3 shadow-sm w-100" style="height: 260px; object-fit: cover;">
+                            <div class="mt-2 p-2 bg-light rounded text-center small text-muted">
+                                <span class="fw-semibold">Elevation Band:</span> <span id="modalElevationText">--</span>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <h6 class="fw-bold text-dark mb-2">Biological &amp; Ecological Profile</h6>
+                            <p id="modalDescription" class="small text-secondary mb-3" style="line-height:1.55;"></p>
+                            
+                            <h6 class="fw-bold text-dark mb-1">Protected Reserves &amp; Habitats</h6>
+                            <p id="modalHabitats" class="small text-secondary mb-3"></p>
+
+                            <h6 class="fw-bold text-dark mb-1">Conservation &amp; Population Status</h6>
+                            <p id="modalPopulation" class="small text-secondary mb-0"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light py-2">
+                    <a id="modalWebgisLink" href="{% url 'map_view' %}" class="btn btn-sm btn-primary fw-bold">
+                        <i class="fa-solid fa-chart-line me-1"></i>Launch Species Range Analysis
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light py-4 border-top border-secondary">
+        <div class="container text-center">
+            <div class="mb-2">
+                <span class="fw-bold">Nepal Biodiversity Chronicles</span> &bull; 
+                <span class="text-secondary">DNPWC &bull; GBIF &bull; Open-Border Transboundary Informatics</span>
+            </div>
+            <div class="small text-secondary">
+                &copy; 2026 Himalayan BioGIS Project &bull; 
+                <a href="{% url 'map_view' %}" class="text-light text-decoration-none">WebGIS Workbench</a> &bull; 
+                <a href="{% url 'species' %}" class="text-light text-decoration-none">Species</a> &bull; 
+                <a href="{% url 'conservation_effort' %}" class="text-light text-decoration-none">Protected Areas</a> &bull; 
+                <a href="{% url 'documentation' %}" class="text-light text-decoration-none">Methodology</a> &bull; 
+                <a href="{% url 'about' %}" class="text-light text-decoration-none">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Full scientific metadata dictionary for all 11 focal species
+        const speciesCatalog = {
+            "panthera_tigris": {
+                commonName: "Royal Bengal Tiger",
+                nepaliName: "पाटे बाघ (Pāte Bāgh)",
+                scientificName: "Panthera tigris",
+                iucnClass: "iucn-en",
+                iucnStatus: "EN • Endangered",
+                elevation: "60m – 1,400m",
+                image: "{% static 'myapp/images/species/tiger.jpg' %}",
+                description: "The Royal Bengal Tiger is Nepal's premier apex carnivore, inhabiting the alluvial floodplains, Churia Siwalik hills, and moist deciduous sal forests of the Terai Arc Landscape. Nepal became the first global tiger range country to double its wild tiger population under the Global Tiger Recovery Program (TX2), surging from 121 in 2009 to 355 in 2022.",
+                habitats: "Chitwan National Park, Bardia National Park, Banke National Park, Parsa National Park, Shuklaphanta National Park.",
+                population: "355 individuals recorded in the 2022 National Tiger and Prey Census conducted by DNPWC."
+            },
+            "rhinoceros_unicornis": {
+                commonName: "Greater One-Horned Rhinoceros",
+                nepaliName: "एकसिङ्गे गैँडा (Ek-singe Gainda)",
+                scientificName: "Rhinoceros unicornis",
+                iucnClass: "iucn-vu",
+                iucnStatus: "VU • Vulnerable",
+                elevation: "60m – 800m",
+                image: "{% static 'myapp/images/species/rhino.jpg' %}",
+                description: "The Greater One-horned Rhinoceros is a monumental megaherbivore that grazes almost exclusively on tall alluvial floodplain grasses (Saccharum, Narenga) and riverine oxbows in the Narayani and Rapti river systems. Rigorous anti-poaching and zero-poaching years have facilitated significant recovery.",
+                habitats: "Chitwan National Park (694), Bardia National Park (38), Shuklaphanta National Park (17), Parsa National Park (3).",
+                population: "752 individuals recorded in the 2021 National Rhino Census."
+            },
+            "elephas_maximus": {
+                commonName: "Asian Elephant",
+                nepaliName: "जङ्गली हात्ती (Jangalī Hāttī)",
+                scientificName: "Elephas maximus",
+                iucnClass: "iucn-en",
+                iucnStatus: "EN • Endangered",
+                elevation: "60m – 1,100m",
+                image: "{% static 'myapp/images/species/elephant.jpg' %}",
+                description: "The Asian Elephant represents the largest terrestrial mammal in Nepal. Resident herds inhabit Parsa and Chitwan National Parks, while migratory eastern herds enter Jhapa and Morang annually along historical transboundary migration routes from North Bengal, India. Ensuring functional transboundary landscape connectivity is vital to mitigating human-elephant conflict.",
+                habitats: "Parsa National Park, Chitwan National Park, Bardia National Park, Jhapa-Bahundangi migration corridor.",
+                population: "Estimated 227 wild resident and migratory individuals across Nepal."
+            },
+            "gavialis_gangeticus": {
+                commonName: "Gharial Crocodile",
+                nepaliName: "घडियाल गोही (Ghariyāl Gohī)",
+                scientificName: "Gavialis gangeticus",
+                iucnClass: "iucn-cr",
+                iucnStatus: "CR • Critically Endangered",
+                elevation: "60m – 300m",
+                image: "{% static 'myapp/images/species/gharial.jpg' %}",
+                description: "The Gharial is a critically endangered, specialized crocodilian with an exceptionally long, narrow snout suited for catching fish. Males feature a bulbous nasal growth termed a 'ghara'. Surviving populations depend heavily on undisturbed river sandbanks for basking and nesting, heavily threatened by riverbed gravel mining and monofilament fishing nets.",
+                habitats: "Narayani and Rapti Rivers (Chitwan NP), Babai and Karnali Rivers (Bardia NP).",
+                population: "Approximately 239 individuals recorded in Nepal's rivers; sustained by Kasara Captive Breeding Center releases."
+            },
+            "panthera_uncia": {
+                commonName: "Snow Leopard",
+                nepaliName: "हिउँ चितुवा (Hiũ Chituwā)",
+                scientificName: "Panthera uncia",
+                iucnClass: "iucn-vu",
+                iucnStatus: "VU • Vulnerable",
+                elevation: "3,000m – 5,400m",
+                image: "{% static 'myapp/images/species/snow_leopard.jpg' %}",
+                description: "Known as the 'Ghost of the Mountains', the Snow Leopard is the solitary top predator of the alpine tundra and rocky scree cliffs across the high Himalayas. Its primary prey species include Himalayan blue sheep (Pseudois nayaur) and Himalayan tahr. Nepal's extensive conservation areas (ACAP, MCAP, KCA) provide contiguous alpine habitat.",
+                habitats: "Annapurna Conservation Area, Shey-Phoksundo National Park, Kanchenjunga Conservation Area, Manaslu Conservation Area, Langtang National Park.",
+                population: "Estimated at 300–400 individuals in Nepal, representing roughly 10% of global wild snow leopards."
+            },
+            "ailurus_fulgens": {
+                commonName: "Red Panda",
+                nepaliName: "हाब्रे (Hābre)",
+                scientificName: "Ailurus fulgens",
+                iucnClass: "iucn-en",
+                iucnStatus: "EN • Endangered",
+                elevation: "2,200m – 4,800m",
+                image: "{% static 'myapp/images/species/red_panda.jpg' %}",
+                description: "The Red Panda is an iconic arboreal mammal adapted to cool temperate broadleaf and subalpine fir forests with dense bamboo understories. Feeding almost entirely on bamboo leaves and shoots, it is highly sensitive to canopy fragmentation and cattle grazing. Confirmed presence across 24 mountain districts.",
+                habitats: "Langtang National Park, Makalu-Barun National Park, Kanchenjunga Conservation Area, Rara National Park, Ilam and Panchthar Community Forests.",
+                population: "Estimated at 500–1,000 individuals in Nepal."
+            },
+            "moschus_leucogaster": {
+                commonName: "Himalayan Musk Deer",
+                nepaliName: "कस्तुरी मृग (Kastūrī Mrig)",
+                scientificName: "Moschus chrysogaster",
+                iucnClass: "iucn-en",
+                iucnStatus: "EN • Endangered",
+                elevation: "2,500m – 4,500m",
+                image: "{% static 'myapp/images/species/musk_deer.jpg' %}",
+                description: "The Himalayan Musk Deer is a solitary, nocturnal mountain ungulate lacking antlers but possessing prominent elongated upper canines (tusks). Inhabits steep birch (Betula utilis) and rhododendron shrublands near the alpine treeline. Heavily targeted by poaching for its abdominal musk pod, utilized in traditional cosmetics and pharmacopeia.",
+                habitats: "Sagarmatha National Park, Shey-Phoksundo National Park, Dhorpatan Hunting Reserve, Langtang National Park.",
+                population: "Disjunct subalpine populations under active park protection."
+            },
+            "lophophorus_impejanus": {
+                commonName: "Himalayan Monal (Danphe)",
+                nepaliName: "डाँफे (Dāñphe) • National Bird",
+                scientificName: "Lophophorus impejanus",
+                iucnClass: "iucn-lc",
+                iucnStatus: "LC • National Bird of Nepal",
+                elevation: "2,400m – 4,500m",
+                image: "{% static 'myapp/images/species/monal.jpg' %}",
+                description: "The Himalayan Monal is the National Bird of Nepal, renowned for the male's spectacular iridescent metallic plumage featuring blue, green, purple, and copper sheens. Inhabits oak-conifer forests and open alpine meadows, digging aggressively in soil for tubers, seeds, and subterranean invertebrates.",
+                habitats: "Sagarmatha National Park, Langtang National Park, Shey-Phoksundo National Park, Rara National Park, Makalu-Barun National Park.",
+                population: "Stable alpine populations throughout Nepal's protected northern arc."
+            },
+            "gyps_himalayensis": {
+                commonName: "Himalayan Griffon",
+                nepaliName: "हिमाली गिद्ध (Himālī Giddha)",
+                scientificName: "Gyps himalayensis",
+                iucnClass: "iucn-nt",
+                iucnStatus: "NT • Near Threatened",
+                elevation: "1,200m – 5,500m",
+                image: "{% static 'myapp/images/species/griffon.jpg' %}",
+                description: "The Himalayan Griffon is a massive Old World vulture with a wingspan reaching up to 3 meters. As an obligate scavenger, it performs essential sanitary ecosystem services across high-altitude pastoral rangelands and craggy cliff nesting colonies, consuming large mammal carcasses.",
+                habitats: "Annapurna Conservation Area, Mustang Trans-Himalayan plateau, Dhorpatan Hunting Reserve, Manaslu Conservation Area.",
+                population: "Healthy breeding populations across Nepal's high-altitude cliffs."
+            },
+            "rhododendron_arboreum": {
+                commonName: "Tree Rhododendron (Lali Gurans)",
+                nepaliName: "लालीगुराँस (Lālīgurāñs) • National Flower",
+                scientificName: "Rhododendron arboreum",
+                iucnClass: "iucn-lc",
+                iucnStatus: "LC • National Flower of Nepal",
+                elevation: "1,500m – 3,600m",
+                image: "{% static 'myapp/images/species/rhododendron.jpg' %}",
+                description: "The National Flower of Nepal, Rhododendron arboreum produces breathtaking scarlet blooms across temperate montane cloud forests every spring (March–April). Over 30 species of Rhododendron thrive in Nepal, with the Tinjure-Milke-Jaljale (TMJ) ridge recognized as the 'Rhododendron Capital of the Himalayas'.",
+                habitats: "Milke Danda Rhododendron Sanctuary, Langtang National Park, Makalu-Barun National Park, Shivapuri-Nagarjun National Park.",
+                population: "Abundant across temperate mid-hill forests."
+            },
+            "argya_nipalensis": {
+                commonName: "Spiny Babbler",
+                nepaliName: "काँडे भ्याकुर (Kāñde Bhyākur) • Strictly Endemic",
+                scientificName: "Turdoides nipalensis (syn. Argya nipalensis)",
+                iucnClass: "badge-endemic",
+                iucnStatus: "Strictly Endemic to Nepal",
+                elevation: "1,200m – 2,100m",
+                image: "{% static 'myapp/images/species/spiny_babbler.jpg' %}",
+                description: "The Spiny Babbler is the single avian species entirely endemic to the country of Nepal. First documented by Brian Houghton Hodgson in the mid-19th century and rediscovered by Sidney Dillon Ripley in 1948, it is a shy bird distinguished by its stiff, spiny dark feather shafts and melodious whistling songs delivered from dense bramble thickets.",
+                habitats: "Shivapuri-Nagarjun National Park, Phulchowki hill, Godavari scrub ravines, Trisuli and Kathmandu mid-hills.",
+                population: "Confined exclusively to Nepal's central and western mid-hills."
+            }
+        };
+
+        document.addEventListener("DOMContentLoaded", function () {
+            // 1. Initialize Overview Leaflet Map
+            const map = L.map('speciesOverviewMap', {
+                center: [28.25, 84.50],
+                zoom: 7,
+                minZoom: 6,
+                maxZoom: 14
+            });
+
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Esri, USGS, FAO, NPS, NRCAN',
+                maxZoom: 18
+            }).addTo(map);
+
+            const anchorPoints = [
+                { key: "panthera_tigris", name: "Royal Bengal Tiger", coords: [27.5346, 84.3542], status: "EN", color: "#fc7f3f", loc: "Chitwan National Park" },
+                { key: "rhinoceros_unicornis", name: "Greater One-Horned Rhinoceros", coords: [27.5750, 84.4500], status: "VU", color: "#f59e0b", loc: "Chitwan Riverine Grasslands" },
+                { key: "elephas_maximus", name: "Asian Elephant", coords: [27.4200, 84.7500], status: "EN", color: "#fc7f3f", loc: "Parsa NP & Valmiki Corridor" },
+                { key: "gavialis_gangeticus", name: "Gharial Crocodile", coords: [27.5120, 84.3210], status: "CR", color: "#d81e05", loc: "Narayani River Sandbanks" },
+                { key: "panthera_uncia", name: "Snow Leopard", coords: [28.6500, 84.0500], status: "VU", color: "#f59e0b", loc: "Annapurna Alpine Ridges" },
+                { key: "ailurus_fulgens", name: "Red Panda", coords: [27.1185, 87.8929], status: "EN", color: "#fc7f3f", loc: "Kanchenjunga CA Bamboo Forests" },
+                { key: "moschus_leucogaster", name: "Himalayan Musk Deer", coords: [28.7500, 83.6000], status: "EN", color: "#fc7f3f", loc: "Shey-Phoksundo Subalpine Birch" },
+                { key: "lophophorus_impejanus", name: "Himalayan Monal", coords: [27.9323, 86.7846], status: "LC", color: "#16a34a", loc: "Sagarmatha NP Alpine Pastures" },
+                { key: "gyps_himalayensis", name: "Himalayan Griffon", coords: [28.7900, 83.9500], status: "NT", color: "#0284c7", loc: "Mustang High Cliffs" },
+                { key: "rhododendron_arboreum", name: "Tree Rhododendron", coords: [27.2500, 87.4200], status: "LC", color: "#16a34a", loc: "Milke Danda Sanctuary" },
+                { key: "argya_nipalensis", name: "Spiny Babbler", coords: [27.6783, 85.3173], status: "Endemic", color: "#0f766e", loc: "Kathmandu Valley Scrub" }
+            ];
+
+            const markersLayer = L.layerGroup().addTo(map);
+
+            anchorPoints.forEach(p => {
+                const marker = L.circleMarker(p.coords, {
+                    radius: 7,
+                    fillColor: p.color,
+                    color: '#ffffff',
+                    weight: 2,
+                    fillOpacity: 0.95
+                }).addTo(markersLayer);
+
+                marker.bindPopup(`
+                    <div style="min-width:190px;">
+                        <span class="badge" style="background:${p.color}; color:#fff; font-size:0.68rem; margin-bottom:4px;">${p.status}</span>
+                        <h6 class="fw-bold mb-1">${p.name}</h6>
+                        <div class="small text-muted mb-2">${p.loc}</div>
+                        <a href="{% url 'map_view' %}?species=${p.key}" class="btn btn-xs btn-primary py-1 px-2 text-white fw-semibold" style="font-size:0.75rem;">
+                            Analyze on WebGIS
+                        </a>
+                    </div>
+                `);
+            });
+
+            // Add IUCN Status Legend Control to Species Map
+            const speciesMapLegend = L.control({ position: 'bottomright' });
+            speciesMapLegend.onAdd = function () {
+                const div = L.DomUtil.create('div', 'p-2 bg-white bg-opacity-95 rounded-3 shadow-sm border small');
+                div.style.maxWidth = '210px';
+                div.style.lineHeight = '1.45';
+                div.innerHTML = `
+                    <div class="fw-bold text-dark border-bottom pb-1 mb-1" style="font-size:0.74rem;">
+                        <i class="fa-solid fa-layer-group text-primary me-1"></i>Conservation Status
+                    </div>
+                    <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#d81e05;margin-right:6px;flex-shrink:0;"></span>Critically Endangered (CR)</div>
+                    <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#fc7f3f;margin-right:6px;flex-shrink:0;"></span>Endangered (EN)</div>
+                    <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:6px;flex-shrink:0;"></span>Vulnerable (VU)</div>
+                    <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#0284c7;margin-right:6px;flex-shrink:0;"></span>Near Threatened (NT)</div>
+                    <div class="d-flex align-items-center mb-1" style="font-size:0.72rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#0f766e;margin-right:6px;flex-shrink:0;"></span>Nepal Strictly Endemic</div>
+                    <div class="d-flex align-items-center" style="font-size:0.72rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#16a34a;margin-right:6px;flex-shrink:0;"></span>Least Concern / Flora</div>
+                `;
+                return div;
+            };
+            speciesMapLegend.addTo(map);
+
+            // 2. Interactive Filtering Controls
+            const filterBtns = document.querySelectorAll('.filter-pill-btn');
+            const speciesItems = document.querySelectorAll('.species-item');
+            const searchInput = document.getElementById('speciesSearchInput');
+
+            function applyFilters() {
+                const activeBtn = document.querySelector('.filter-pill-btn.active');
+                const category = activeBtn ? activeBtn.getAttribute('data-filter') : 'all';
+                const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
+
+                speciesItems.forEach(item => {
+                    const itemCat = item.getAttribute('data-category') || '';
+                    const itemName = (item.getAttribute('data-name') || '').toLowerCase();
+                    const itemSci = (item.getAttribute('data-scientific') || '').toLowerCase();
+
+                    const matchesCategory = (category === 'all') || itemCat.includes(category);
+                    const matchesSearch = !query || itemName.includes(query) || itemSci.includes(query);
+
+                    if (matchesCategory && matchesSearch) {
+                        item.style.display = '';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            }
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    applyFilters();
+                });
+            });
+
+            if (searchInput) {
+                searchInput.addEventListener('input', applyFilters);
+            }
+
+            // 3. Modal Population Handler
+            const modalEl = document.getElementById('speciesModal');
+            if (modalEl) {
+                modalEl.addEventListener('show.bs.modal', function (event) {
+                    const button = event.relatedTarget;
+                    const key = button.getAttribute('data-species-key');
+                    const sp = speciesCatalog[key];
+
+                    if (sp) {
+                        document.getElementById('speciesModalLabel').textContent = sp.commonName;
+                        document.getElementById('modalScientificSubtitle').innerHTML = `<em>${sp.scientificName}</em> &bull; ${sp.nepaliName}`;
+                        
+                        const badge = document.getElementById('modalIucnBadge');
+                        badge.className = `iucn-badge ${sp.iucnClass}`;
+                        badge.textContent = sp.iucnStatus;
+
+                        document.getElementById('modalImage').src = sp.image;
+                        document.getElementById('modalImage').alt = sp.commonName;
+                        document.getElementById('modalElevationText').textContent = sp.elevation;
+                        document.getElementById('modalDescription').textContent = sp.description;
+                        document.getElementById('modalHabitats').textContent = sp.habitats;
+                        document.getElementById('modalPopulation').textContent = sp.population;
+                        
+                        document.getElementById('modalWebgisLink').href = `{% url 'map_view' %}?species=${key}`;
+                    }
+                });
+            }
+        });
+    </script>
 </body>
 </html>
